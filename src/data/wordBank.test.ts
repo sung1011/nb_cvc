@@ -1,6 +1,11 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import {
+  DECODABLE_SENTENCES,
+  pickDecodableSentence,
+  tokenizeDecodableSentence,
+} from './decodableSentences'
 import { ALL_PHONEME_KEYS, PHONEMES } from './phonemes'
 import {
   CORE_WORD_COUNT,
@@ -96,5 +101,26 @@ describe('wordBank & media asset integrity', () => {
     expect(versions[0].version).toBe(pkg.version)
     expect(manifest.start_url).toBe('/nb_cvc/')
     expect(manifest.scope).toBe('/nb_cvc/')
+  })
+
+  it('has 38 decodable mini-sentences with valid targetWordIds, offline MP3s, smart picking, and word tokenization', () => {
+    expect(DECODABLE_SENTENCES.length).toBe(38)
+    for (const s of DECODABLE_SENTENCES) {
+      expect(s.targetWordIds.length).toBeGreaterThanOrEqual(2)
+      for (const tid of s.targetWordIds) {
+        expect(WORD_BY_ID[tid], `unknown targetWordId ${tid} in ${s.id}`).toBeDefined()
+      }
+      const mp3 = path.join(ROOT, 'public/audio/sentences', `${s.id}.mp3`)
+      expect(fs.existsSync(mp3), `missing sentence audio: ${s.id}.mp3`).toBe(true)
+      expect(fs.statSync(mp3).size).toBeGreaterThan(1200)
+    }
+
+    const picked = pickDecodableSentence([WORD_BY_ID.hop!, WORD_BY_ID.hope!, WORD_BY_ID.win!])
+    expect(picked.id).toBe('s33_hop_hope')
+
+    const tokens = tokenizeDecodableSentence(picked, new Set(['hope']))
+    const hopeTok = tokens.find((t) => t.wordId === 'hope')
+    expect(hopeTok?.practiced).toBe(true)
+    expect(tokens.some((t) => t.wordId === 'hop')).toBe(true)
   })
 })

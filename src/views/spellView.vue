@@ -6,6 +6,7 @@ import RoundComplete from '../components/roundComplete.vue'
 import WordPicture from '../components/wordPicture.vue'
 import { PHONEMES, SHORT_VOWEL_KEY, type VowelLetter } from '../data/phonemes'
 import { STAGES, type WordEntry } from '../data/wordBank'
+import { preloadWordAssets } from '../logic/mediaPreloader'
 import type { PlayKind } from '../logic/playKind'
 import { buildSpellRound, type BuilderTile, type SpellProblem } from '../logic/problems'
 import {
@@ -16,6 +17,7 @@ import {
   warmSoundEffects,
 } from '../logic/soundEffects'
 import { cancelSpeech, playBlendSequence, playPhoneme, playWord } from '../logic/speechEngine'
+import { usePlayShortcuts } from '../logic/usePlayShortcuts'
 import type { AppSession } from '../session/appSession'
 
 const props = defineProps<{
@@ -39,6 +41,7 @@ const wrongVowelCount = ref(0)
 
 // Full-word tile-builder sub-state (level-up)
 const placed = ref<BuilderTile[]>([])
+const activeSlotIdx = ref(-1)
 const wrongTileId = ref('')
 const missesOnSlot = ref(0)
 const cardHadMiss = ref(false)
@@ -85,11 +88,13 @@ function setupCard() {
   wrongVowel.value = ''
   wrongVowelCount.value = 0
   placed.value = []
+  activeSlotIdx.value = -1
   wrongTileId.value = ''
   missesOnSlot.value = 0
   cardHadMiss.value = false
   const cur = current.value
   if (!cur) return
+  preloadWordAssets([problems.value[index.value + 1]?.word])
   window.setTimeout(() => {
     if (current.value?.id === cur.id) {
       void playWord(cur.word.id, { rate: props.session.state.slowDefault ? 0.82 : 1 })
@@ -136,6 +141,24 @@ function playWrongTileSound(tile: BuilderTile) {
     return
   }
   void playPhoneme(tile.phoneme)
+}
+
+function onTapPlacedSlot(sIdx: number) {
+  const cur = current.value
+  if (!cur || cur.kind !== 'build' || !placed.value[sIdx]) return
+  warmSoundEffects()
+  const specTile = cur.word.tiles[sIdx]
+  if (!specTile) return
+  activeSlotIdx.value = sIdx
+  playTileTap(sIdx)
+  if (specTile.phoneme) {
+    void playPhoneme(specTile.phoneme, { rate: props.session.state.slowDefault ? 0.85 : 1 })
+  } else {
+    playMagicZap()
+  }
+  window.setTimeout(() => {
+    if (activeSlotIdx.value === sIdx) activeSlotIdx.value = -1
+  }, 420)
 }
 
 function tapTrayTile(tile: BuilderTile) {
@@ -211,6 +234,17 @@ function nextCard() {
   setupCard()
 }
 
+usePlayShortcuts({
+  isEnabled: () => !finished.value && Boolean(current.value),
+  onReplay: () => {
+    const cur = current.value
+    if (cur) void playWord(cur.word.id, { rate: props.session.state.slowDefault ? 0.82 : 1 })
+  },
+  onPrimary: () => {
+    if (solved.value) nextCard()
+  },
+})
+
 watch(
   () => [
     props.session.state.activeStages.join(','),
@@ -234,6 +268,7 @@ onUnmounted(() => {
       mode-title="③ 听音拼词"
       :practiced-words="practicedWords"
       :stars="earnedStars"
+      :show-zh="session.state.showZh"
       next-mode="read"
       @again="startNewRound"
       @atlas="emit('openAtlas')"
@@ -398,9 +433,10 @@ onUnmounted(() => {
             :ipa="placed[sIdx] ? specTile.ipa : specTile.role === 'silent-e' ? '魔法位' : `${sIdx + 1}`"
             :color-coded="session.state.showColorCode"
             :show-ipa="session.state.showIpa || !placed[sIdx]"
-            :active="placed.length === sIdx && !solved"
+            :active="(placed.length === sIdx && !solved) || activeSlotIdx === sIdx"
             :zapped="solved && specTile.role === 'v-long'"
-            :interactive="false"
+            :interactive="Boolean(placed[sIdx])"
+            @tap="onTapPlacedSlot(sIdx)"
           />
         </div>
 

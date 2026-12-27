@@ -363,14 +363,23 @@ def inspect_mp3_stats(path: Path) -> tuple[float, float, float, float]:
     return dur, peak_db, rms_db, zcr
 
 
+SENTENCES_TS = ROOT / "src" / "data" / "decodableSentences.ts"
+OUT_SENTENCES = ROOT / "public" / "audio" / "sentences"
+
+
 async def main() -> None:
     OUT_WORDS.mkdir(parents=True, exist_ok=True)
     OUT_PHONEMES.mkdir(parents=True, exist_ok=True)
     OUT_CUES.mkdir(parents=True, exist_ok=True)
+    OUT_SENTENCES.mkdir(parents=True, exist_ok=True)
 
     src = WORD_BANK_TS.read_text(encoding="utf-8")
     words = [m.lower() for m in re.findall(r"word:\s*'([A-Za-z]+)'", src)]
     print(f"Found {len(words)} words in wordBank.ts")
+
+    sent_src = SENTENCES_TS.read_text(encoding="utf-8") if SENTENCES_TS.exists() else ""
+    sentences = re.findall(r"id:\s*'([^']+)'[\s\S]*?en:\s*'([^']+)'", sent_src)
+    print(f"Found {len(sentences)} decodable sentences in decodableSentences.ts")
 
     sem = asyncio.Semaphore(6)
 
@@ -389,6 +398,8 @@ async def main() -> None:
 
         async def gen_phoneme(key: str) -> None:
             dst = OUT_PHONEMES / f"{key}.mp3"
+            if dst.exists() and dst.stat().st_size > 800:
+                return
             mode, text, rate, opts = PHONEME_SPECS[key]
             async with sem:
                 raw = tmp / f"p_{key}.mp3"
@@ -405,25 +416,43 @@ async def main() -> None:
                 await synth_raw(text, voice, rate, raw)
                 trim_clean_mp3(raw, dst)
 
+        async def gen_sentence(sid: str, en_text: str) -> None:
+            dst = OUT_SENTENCES / f"{sid}.mp3"
+            if dst.exists() and dst.stat().st_size > 1200:
+                return
+            async with sem:
+                raw = tmp / f"s_{sid}.mp3"
+                await synth_raw(en_text, VOICE_EN, "-14%", raw)
+                trim_clean_mp3(raw, dst)
+
         await asyncio.gather(*(gen_word(w) for w in words))
         await asyncio.gather(*(gen_phoneme(k) for k in PHONEME_SPECS))
         await asyncio.gather(*(gen_cue(k) for k in CUES))
+        await asyncio.gather(*(gen_sentence(sid, en) for sid, en in sentences))
 
-    # Quantitative acoustic audit on all 31 phonemes
+    # Quantitative acoustic audit on all generated audio
     word_files = sorted(OUT_WORDS.glob("*.mp3"))
     phon_files = sorted(OUT_PHONEMES.glob("*.mp3"))
     cue_files = sorted(OUT_CUES.glob("*.mp3"))
-    total_kb = sum(p.stat().st_size for p in [*word_files, *phon_files, *cue_files]) / 1024
-    print(f"Audio pack: {len(word_files)} words, {len(phon_files)} phonemes, {len(cue_files)} cues | Total: {total_kb:.1f} KB")
+    sent_files = sorted(OUT_SENTENCES.glob("*.mp3"))
+    total_kb = sum(p.stat().st_size for p in [*word_files, *phon_files, *cue_files, *sent_files]) / 1024
+    print(
+        f"Audio pack: {len(word_files)} words, {len(phon_files)} phonemes, "
+        f"{len(cue_files)} cues, {len(sent_files)} sentences | Total: {total_kb:.1f} KB"
+    )
 
     bad: list[str] = []
     for pf in phon_files:
         dur, peak_db, rms_db, zcr = inspect_mp3_stats(pf)
-        print(f"  phoneme {pf.stem:10s}: dur={dur:.2f}s peak={peak_db:5.1f}dB rms={rms_db:5.1f}dB zcr={zcr:.3f} ({pf.stat().st_size} B)")
         if dur < 0.12 or rms_db < -26.0 or peak_db < -12.0 or pf.stat().st_size < 600:
-            bad.append(f"{pf.stem}(dur={dur:.2f}s,rms={rms_db:.1f}dB)")
+            bad.append(f"phoneme/{pf.stem}(dur={dur:.2f}s,rms={rms_db:.1f}dB)")
+    for sf in sent_files:
+        dur, peak_db, rms_db, _zcr = inspect_mp3_stats(sf)
+        if dur < 0.6 or rms_db < -28.0 or peak_db < -12.0 or sf.stat().st_size < 1200:
+            bad.append(f"sentence/{sf.stem}(dur={dur:.2f}s,rms={rms_db:.1f}dB)")
     if bad:
-        raise RuntimeError(f"Acoustic QA failed on phonemes: {bad}")
+        raise RuntimeError(f"Acoustic QA failed: {bad}")
+    print("All phonemes and decodable sentence audio clips passed acoustic QA!")
 
 
 if __name__ == "__main__":

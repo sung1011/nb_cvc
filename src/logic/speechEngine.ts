@@ -180,6 +180,20 @@ export async function playPhoneme(key: PhonemeKey, options: SpeechOptions = {}):
   }
 }
 
+export async function playSentence(
+  sentenceId: string,
+  fallbackEn: string,
+  options: SpeechOptions = {},
+): Promise<void> {
+  if (speechMuted) return
+  const rate = options.rate ?? 1
+  const url = resolvePublicUrl(`audio/sentences/${sentenceId}.mp3`)
+  const ok = await playAudioUrl(url, rate)
+  if (!ok) {
+    await speakFallback(fallbackEn, 'en-US', rate * 0.9)
+  }
+}
+
 const CUE_FALLBACK: Record<CueKey, { text: string; lang: 'en-US' | 'zh-CN' }> = {
   praise_1: { text: 'Great job!', lang: 'en-US' },
   praise_2: { text: 'Awesome!', lang: 'en-US' },

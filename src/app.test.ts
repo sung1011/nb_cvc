@@ -146,4 +146,28 @@ describe('App mount, 4-step progressive navigation, and URL deep-linking tests',
     app.unmount()
     root.remove()
   })
+
+  it('supports Enter keyboard shortcut to reveal/advance and shows a Decodable Mini-Sentence on RoundComplete', async () => {
+    const root = document.createElement('div')
+    document.body.appendChild(root)
+    const app = createApp(App)
+    app.mount(root)
+    await nextTick()
+
+    // Complete 5-card Blend round via Enter (reveal -> next) x 5
+    for (let i = 0; i < 5; i += 1) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      await nextTick()
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      await nextTick()
+    }
+
+    expect(root.querySelector('.sentence-card')).not.toBeNull()
+    expect(root.querySelectorAll('.sent-word').length).toBeGreaterThanOrEqual(2)
+    expect(root.textContent).toContain('拼读小短句')
+    expect(root.textContent).toContain('下一步')
+
+    app.unmount()
+    root.remove()
+  })
 })

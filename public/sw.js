@@ -1,6 +1,6 @@
 /* 一起拼（/nb_cvc/）同域隔离离线缓存 Service Worker */
-const STATIC_CACHE = 'nbCvc-static-v4'
-const MEDIA_CACHE = 'nbCvc-media-v2'
+const STATIC_CACHE = 'nbCvc-static-v5'
+const MEDIA_CACHE = 'nbCvc-media-v3'
 const SCOPE_PREFIX = '/nb_cvc/'
 
 self.addEventListener('install', (event) => {

@@ -1,3 +1,7 @@
+import {
+  DECODABLE_SENTENCES,
+  getSentenceAudioPath,
+} from '../data/decodableSentences'
 import { ALL_PHONEME_KEYS } from '../data/phonemes'
 import {
   STAGES,
@@ -8,7 +12,7 @@ import {
 } from '../data/wordBank'
 import { resolvePublicUrl } from './speechEngine'
 
-const MEDIA_CACHE = 'nbCvc-media-v2'
+const MEDIA_CACHE = 'nbCvc-media-v3'
 
 export interface PrecacheProgress {
   done: number
@@ -23,6 +27,9 @@ export function getAllOfflineMediaUrls(): string[] {
   for (const w of WORD_BANK) {
     urls.push(resolvePublicUrl(getWordAudioPath(w.id)))
     urls.push(resolvePublicUrl(getWordArtPath(w.id)))
+  }
+  for (const s of DECODABLE_SENTENCES) {
+    urls.push(resolvePublicUrl(getSentenceAudioPath(s.id)))
   }
   for (const s of STAGES) {
     urls.push(resolvePublicUrl(s.badgeArt))

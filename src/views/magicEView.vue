@@ -5,6 +5,7 @@ import ProgressBeads from '../components/progressBeads.vue'
 import RoundComplete from '../components/roundComplete.vue'
 import WordPicture from '../components/wordPicture.vue'
 import { STAGES, type WordEntry } from '../data/wordBank'
+import { preloadWordAssets } from '../logic/mediaPreloader'
 import type { PlayKind } from '../logic/playKind'
 import { buildMagicRound, type MagicProblem } from '../logic/problems'
 import {
@@ -15,6 +16,7 @@ import {
   warmSoundEffects,
 } from '../logic/soundEffects'
 import { cancelSpeech, playBlendSequence, playPhoneme, playWord } from '../logic/speechEngine'
+import { usePlayShortcuts } from '../logic/usePlayShortcuts'
 import type { AppSession } from '../session/appSession'
 
 const props = defineProps<{
@@ -105,6 +107,8 @@ function setupCard() {
   activeTileIdx.value = -1
   const cur = current.value
   if (!cur) return
+  const nextPair = problems.value[index.value + 1]?.pair
+  preloadWordAssets([cur.pair.cvc, cur.pair.cvce, nextPair?.cvc, nextPair?.cvce])
   activeCompare.value = cur.promptMode === 'cast' ? 'cvc' : cur.targetSide
   window.setTimeout(() => {
     if (!current.value || current.value.id !== cur.id) return
@@ -293,6 +297,18 @@ function nextCard() {
   setupCard()
 }
 
+usePlayShortcuts({
+  isEnabled: () => !finished.value && Boolean(current.value),
+  onReplay: () => speakCurrent(false),
+  onPrimary: () => {
+    const cur = current.value
+    if (!cur) return
+    if (solved.value) nextCard()
+    else if (cur.promptMode === 'cast') castMagicE()
+    else speakCurrent(false)
+  },
+})
+
 watch(
   () => [
     props.session.state.activeStages.join(','),
@@ -317,6 +333,7 @@ onUnmounted(() => {
       mode-title="② 魔法 E"
       :practiced-words="practicedWords"
       :stars="earnedStars"
+      :show-zh="session.state.showZh"
       next-mode="spell"
       @again="startNewRound"
       @atlas="emit('openAtlas')"

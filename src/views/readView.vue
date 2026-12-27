@@ -6,6 +6,7 @@ import ProgressBeads from '../components/progressBeads.vue'
 import RoundComplete from '../components/roundComplete.vue'
 import WordPicture from '../components/wordPicture.vue'
 import { STAGES, type WordEntry } from '../data/wordBank'
+import { preloadWordAssets } from '../logic/mediaPreloader'
 import { buildReadRound, type ReadProblem } from '../logic/problems'
 import {
   playCorrectChime,
@@ -14,6 +15,7 @@ import {
   warmSoundEffects,
 } from '../logic/soundEffects'
 import { cancelSpeech, playBlendSequence, playPhoneme, playWord } from '../logic/speechEngine'
+import { usePlayShortcuts } from '../logic/usePlayShortcuts'
 import type { AppSession } from '../session/appSession'
 
 const props = defineProps<{
@@ -57,6 +59,7 @@ function startNewRound() {
   flipped.value = false
   activeTileIdx.value = -1
   finished.value = false
+  preloadWordAssets([problems.value[0]?.word, problems.value[1]?.word])
 }
 
 function flipToVerify() {
@@ -123,7 +126,22 @@ function judge(gotIt: boolean) {
   index.value += 1
   flipped.value = false
   activeTileIdx.value = -1
+  preloadWordAssets([problems.value[index.value]?.word, problems.value[index.value + 1]?.word])
 }
+
+usePlayShortcuts({
+  isEnabled: () => !finished.value && Boolean(current.value),
+  onReplay: () => {
+    const w = current.value?.word
+    if (!w) return
+    if (flipped.value) void playWord(w.id, { rate: props.session.state.slowDefault ? 0.82 : 1 })
+    else flipToVerify()
+  },
+  onPrimary: () => {
+    if (flipped.value) judge(true)
+    else flipToVerify()
+  },
+})
 
 watch(
   () => [
@@ -148,6 +166,7 @@ onUnmounted(() => {
       mode-title="④ 开口自读"
       :practiced-words="practicedWords"
       :stars="earnedStars"
+      :show-zh="session.state.showZh"
       @again="startNewRound"
       @atlas="emit('openAtlas')"
     />

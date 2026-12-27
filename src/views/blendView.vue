@@ -5,6 +5,7 @@ import ProgressBeads from '../components/progressBeads.vue'
 import RoundComplete from '../components/roundComplete.vue'
 import WordPicture from '../components/wordPicture.vue'
 import { STAGES, type WordEntry } from '../data/wordBank'
+import { preloadWordAssets } from '../logic/mediaPreloader'
 import type { PlayKind } from '../logic/playKind'
 import {
   buildBlendRound,
@@ -19,6 +20,7 @@ import {
   warmSoundEffects,
 } from '../logic/soundEffects'
 import { cancelSpeech, playBlendSequence, playPhoneme, playWord } from '../logic/speechEngine'
+import { usePlayShortcuts } from '../logic/usePlayShortcuts'
 import type { AppSession } from '../session/appSession'
 
 const props = defineProps<{
@@ -80,6 +82,7 @@ function resetCardState() {
   trainPct.value = 0
   dragging.value = false
   lastSpokenIdx.value = -1
+  preloadWordAssets([problems.value[index.value + 1]?.word, ...familySiblings.value])
 }
 
 function onPictureTap() {
@@ -143,6 +146,7 @@ function runAutoBlend(slow: boolean) {
     onBlend: () => {
       activeTileIdx.value = -1
       trainPct.value = 100
+      peeked.value = true
       if (!blended.value) {
         blended.value = true
         if (w.kind === 'cvce') playMagicZap()
@@ -214,6 +218,15 @@ function nextCard() {
   resetCardState()
 }
 
+usePlayShortcuts({
+  isEnabled: () => !finished.value && Boolean(current.value),
+  onReplay: () => runAutoBlend(false),
+  onPrimary: () => {
+    if (blended.value) nextCard()
+    else finishBlend()
+  },
+})
+
 watch(
   () => [
     props.session.state.activeStages.join(','),
@@ -237,6 +250,7 @@ onUnmounted(() => {
       mode-title="① 拼读入门"
       :practiced-words="practicedWords"
       :stars="3"
+      :show-zh="session.state.showZh"
       next-mode="magic"
       @again="startNewRound"
       @atlas="emit('openAtlas')"
