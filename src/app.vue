@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import BadgeUnlockModal from './components/badgeUnlockModal.vue'
+import CelebrationBurst from './components/celebrationBurst.vue'
 import DailyQuestBar from './components/dailyQuestBar.vue'
 import DailyStampCard from './components/dailyStampCard.vue'
 import RestBreak from './components/restBreak.vue'
@@ -8,6 +10,7 @@ import {
   compareSemver,
   fetchVersions,
 } from './logic/appVersion'
+import type { PhonicsSkillReport } from './logic/phonicsStats'
 import { PLAY_MODES, type PlayKind } from './logic/playKind'
 import { loadRestClock, saveRestClock, tickRestClock } from './logic/restReminder'
 import { playTileTap, warmSoundEffects } from './logic/soundEffects'
@@ -93,6 +96,18 @@ function backToPlay() {
   cancelSpeech()
   session.screen.current = 'play'
   syncBrowserUrl({ screen: 'play', mode: session.state.activeMode }, 'push')
+}
+
+function onPracticeSkill(skill: PhonicsSkillReport) {
+  warmSoundEffects()
+  cancelSpeech()
+  const mode = session.focusSkillPractice(skill)
+  syncBrowserUrl({ screen: 'play', mode }, 'push')
+}
+
+function openAtlasFromBadge() {
+  session.dismissBadgeModal()
+  openAtlas('push')
 }
 
 function onPopState() {
@@ -287,8 +302,12 @@ onUnmounted(() => {
         v-else
         :session="session"
         @back="backToPlay"
+        @practice-skill="onPracticeSkill"
       />
     </main>
+
+    <!-- Joyful floating pastel burst on solved cards -->
+    <CelebrationBurst :tick="session.screen.burstTick" :kind="session.screen.burstKind" />
 
     <!-- Gentle floating toast -->
     <div v-if="session.screen.toast" class="toast-pill anim-confetti" role="status">
@@ -300,7 +319,15 @@ onUnmounted(() => {
       v-if="session.screen.showStampModal"
       :stamp-days="session.state.stampDays"
       :streak-days="session.streakDays.value"
-      @close="session.screen.showStampModal = false"
+      @close="session.dismissStampModal()"
+    />
+
+    <!-- Newly Unlocked Stage / Master Badge Celebration Modal -->
+    <BadgeUnlockModal
+      v-if="session.screen.unlockedBadge !== null && !session.screen.showStampModal"
+      :badge-id="session.screen.unlockedBadge"
+      @close="session.dismissBadgeModal()"
+      @open-atlas="openAtlasFromBadge"
     />
 
     <!-- Eye-Care Rest Break Overlay -->
@@ -608,10 +635,10 @@ onUnmounted(() => {
   z-index: 5;
   width: 100%;
   max-width: 680px;
-  padding: 10px 14px 36px;
+  padding: 8px 14px 28px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .toast-pill {
@@ -633,17 +660,43 @@ onUnmounted(() => {
 @media (max-width: 520px) {
   .top-bar {
     flex-wrap: wrap;
-    padding: 10px 12px 8px;
+    padding: 8px 12px 6px;
+    gap: 6px;
+  }
+  .brand-badge {
+    padding: 5px 13px;
+  }
+  .brand-badge__cn {
+    font-size: 0.98rem;
+  }
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    font-size: 1.05rem;
   }
   .mode-tabs {
     order: 3;
     width: 100%;
     justify-content: space-between;
+    padding: 1px 0 2px;
+    gap: 5px;
   }
   .mode-tab {
     flex: 1;
     min-width: 44px;
-    border-radius: 16px;
+    padding: 5px 4px;
+    border-radius: 14px;
+  }
+  .mode-tab__icon {
+    font-size: 1.05rem;
+  }
+  .mode-tab__label {
+    font-size: 0.64rem;
+    margin-top: 1px;
+  }
+  .main-stage {
+    padding: 6px 12px 16px;
+    gap: 8px;
   }
 }
 </style>

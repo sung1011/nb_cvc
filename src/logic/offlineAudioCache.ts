@@ -8,7 +8,7 @@ import {
 } from '../data/wordBank'
 import { resolvePublicUrl } from './speechEngine'
 
-const MEDIA_CACHE = 'nbCvc-media-v1'
+const MEDIA_CACHE = 'nbCvc-media-v2'
 
 export interface PrecacheProgress {
   done: number

@@ -30,13 +30,28 @@ describe('appSession state management & persistence', () => {
     expect(session.state.masteredIds).toContain('hop')
   })
 
-  it('unlocks stage badge after practicing threshold words and records outcomes', () => {
+  it('unlocks stage badge modal after practicing threshold words, fires burst, and supports weak-skill focus', () => {
     const session = createAppSession()
+    expect(session.state.includeExtraWords).toBe(false)
     const stage1Ids = ['cat', 'hat', 'bat', 'mat', 'rat']
     for (const id of stage1Ids) {
       session.recordOutcome(id, true, 'blend')
     }
     expect(session.stageBadges.value[0]?.unlocked).toBe(true)
+    expect(session.screen.unlockedBadge).toBe(1)
+    expect(session.screen.burstTick).toBe(5)
+    session.dismissBadgeModal()
+    expect(session.screen.unlockedBadge).toBeNull()
+
+    // Record misses on short_e ('pet') so diagnostics flags it as weakest skill
+    session.recordOutcome('pet', false, 'vowel')
+    session.recordOutcome('pet', false, 'vowel')
+    const weak = session.weakestSkill.value
+    expect(weak?.id).toBe('short_e')
+    const targetMode = session.focusSkillPractice(weak!)
+    expect(targetMode).toBe('vowel')
+    expect(session.state.activeStages).toEqual([5])
+
     expect(session.state.totalSolved).toBe(5)
     expect(STORAGE_KEY).toBe('nbCvc.v1')
   })

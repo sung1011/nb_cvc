@@ -353,6 +353,7 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 
         <div class="word-card__bar">
           <span class="stage-mini">S{{ w.stage }}</span>
+          <span v-if="w.tier === 'extra'" class="tier-mini" title="进阶扩展词">进阶</span>
           <span v-if="gradSet.has(w.id)" class="grad-star" title="已非常熟练，可标为已掌握">🌟</span>
           <button
             type="button"
@@ -768,6 +769,15 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
   font-weight: 700;
   color: var(--muted);
   margin-right: auto;
+}
+
+.tier-mini {
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: #edf5fd;
+  color: #5b789a;
+  font-size: 0.62rem;
+  font-weight: 700;
 }
 
 .card-tools {

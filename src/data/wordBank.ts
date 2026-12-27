@@ -8,6 +8,7 @@ import {
 
 export type StageId = 1 | 2 | 3 | 4 | 5 | 6 | 7
 export type WordKind = 'cvc' | 'cvce'
+export type WordTier = 'core' | 'extra'
 
 export interface PhonicsTile {
   /** Displayed letter (e.g. 'c', 'a', 't', 'e', 'P') */
@@ -27,6 +28,8 @@ export interface WordEntry {
   word: string
   stage: StageId
   kind: WordKind
+  /** 'core' = everyday kid-friendly vocabulary (default); 'extra' = optional extension vocabulary */
+  tier: WordTier
   vowel: VowelLetter
   /** Rime pattern like '-at', '-op', '-ope' */
   rime: string
@@ -379,14 +382,62 @@ const RAW_SEEDS: readonly RawWordSeed[] = [
   { word: 'Pete', stage: 7, kind: 'cvce', vowel: 'e', ipa: '/piːt/', zh: '皮特男孩', magicPairId: 'pet', longPhoneme: 'e_long' },
 ]
 
+/**
+ * 32 lower-frequency / extension words reserved for the optional 'extra' tier
+ * so 5-7yo beginners default to 121 super-familiar everyday words + 20 core Magic E pairs.
+ */
+const EXTRA_WORD_IDS: ReadonlySet<string> = new Set([
+  // Stage 1
+  'zap',
+  'pad',
+  'ram',
+  'dam',
+  // Stage 2
+  'pit',
+  'tin',
+  'rid',
+  'dim',
+  // Stage 3
+  'tot',
+  'cot',
+  'cob',
+  'sob',
+  'rod',
+  'cod',
+  'pod',
+  // Stage 4
+  'bud',
+  'dud',
+  // Stage 5
+  'den',
+  'peg',
+  'beg',
+  // Stage 6
+  'hate',
+  'pane',
+  'rate',
+  'vane',
+  'ride',
+  'dime',
+  'site',
+  // Stage 7
+  'rode',
+  'mope',
+  'code',
+  'tote',
+  'dude',
+])
+
 export const WORD_BANK: readonly WordEntry[] = RAW_SEEDS.map((seed) => {
   const id = seed.word.toLowerCase()
   const rime = `-${id.slice(1)}`
+  const tier: WordTier = EXTRA_WORD_IDS.has(id) ? 'extra' : 'core'
   return {
     id,
     word: seed.word,
     stage: seed.stage,
     kind: seed.kind,
+    tier,
     vowel: seed.vowel,
     rime,
     ipa: seed.ipa,
@@ -396,6 +447,9 @@ export const WORD_BANK: readonly WordEntry[] = RAW_SEEDS.map((seed) => {
     tiles: buildTiles(seed),
   }
 })
+
+export const CORE_WORD_COUNT = WORD_BANK.filter((w) => w.tier === 'core').length
+export const EXTRA_WORD_COUNT = WORD_BANK.length - CORE_WORD_COUNT
 
 export const WORD_BY_ID: Readonly<Record<string, WordEntry>> = Object.fromEntries(
   WORD_BANK.map((w) => [w.id, w]),
@@ -458,9 +512,14 @@ export const VOWEL_MINIMAL_SETS: readonly (readonly string[])[] = [
   ['hug', 'hog'].filter((id) => id in WORD_BY_ID),
 ].filter((set) => set.length >= 2)
 
-export function getWordsForStages(activeStages: readonly StageId[]): WordEntry[] {
+export function getWordsForStages(
+  activeStages: readonly StageId[],
+  includeExtra = true,
+): WordEntry[] {
   const allowed = new Set(activeStages)
-  return WORD_BANK.filter((w) => allowed.has(w.stage))
+  return WORD_BANK.filter(
+    (w) => allowed.has(w.stage) && (includeExtra || w.tier === 'core'),
+  )
 }
 
 export function getWordArtPath(wordId: string): string {

@@ -8,6 +8,11 @@ import {
 } from '../logic/dailyQuest'
 import { DEFAULT_PLAY_KIND, type PlayKind } from '../logic/playKind'
 import {
+  computePhonicsDiagnostics,
+  findWeakestSkill,
+  type PhonicsSkillReport,
+} from '../logic/phonicsStats'
+import {
   decodeBackup,
   encodeBackup,
   type BackupPayload,
@@ -34,6 +39,8 @@ export type AppScreen = 'play' | 'atlas' | 'settings'
 export interface PersistedState {
   activeMode: PlayKind
   activeStages: StageId[]
+  /** Default false: focus on 121 core high-frequency everyday words; true includes all 153 words */
+  includeExtraWords: boolean
   roundSize: 5 | 10
   showColorCode: boolean
   showIpa: boolean
@@ -58,6 +65,7 @@ function defaultState(): PersistedState {
   return {
     activeMode: DEFAULT_PLAY_KIND,
     activeStages: [1, 2, 3, 4, 5, 6, 7],
+    includeExtraWords: false,
     roundSize: 5,
     showColorCode: true,
     showIpa: true,
@@ -115,6 +123,7 @@ function loadPersisted(): PersistedState {
     return {
       activeMode: parsed.activeMode ?? base.activeMode,
       activeStages: stages,
+      includeExtraWords: parsed.includeExtraWords === true,
       roundSize: parsed.roundSize === 10 ? 10 : 5,
       showColorCode: parsed.showColorCode !== false,
       showIpa: parsed.showIpa !== false,
@@ -159,9 +168,21 @@ export interface StageBadgeStatus {
 
 export function createAppSession() {
   const state = reactive<PersistedState>(loadPersisted())
-  const screen = reactive<{ current: AppScreen; showStampModal: boolean; toast: string }>({
+  const screen = reactive<{
+    current: AppScreen
+    showStampModal: boolean
+    unlockedBadge: StageId | 'master' | null
+    pendingBadges: (StageId | 'master')[]
+    burstTick: number
+    burstKind: 'sky' | 'magic'
+    toast: string
+  }>({
     current: 'play',
     showStampModal: false,
+    unlockedBadge: null,
+    pendingBadges: [],
+    burstTick: 0,
+    burstKind: 'sky',
     toast: '',
   })
 
@@ -204,6 +225,8 @@ export function createAppSession() {
   )
   const srsSummary = computed(() => summarizeSrs(state.srs, masteredSet.value))
   const streakDays = computed(() => computeStreakDays(state.stampDays))
+  const phonicsDiagnostics = computed(() => computePhonicsDiagnostics(state.srs))
+  const weakestSkill = computed(() => findWeakestSkill(phonicsDiagnostics.value))
 
   const stageBadges = computed<StageBadgeStatus[]>(() =>
     STAGES.map((stage) => {
@@ -240,6 +263,24 @@ export function createAppSession() {
     return ids.size
   })
 
+  function flushPendingBadges() {
+    if (screen.showStampModal || screen.unlockedBadge !== null) return
+    const next = screen.pendingBadges.shift()
+    if (next !== undefined) {
+      screen.unlockedBadge = next
+    }
+  }
+
+  function dismissBadgeModal(): void {
+    screen.unlockedBadge = null
+    flushPendingBadges()
+  }
+
+  function dismissStampModal(): void {
+    screen.showStampModal = false
+    flushPendingBadges()
+  }
+
   function ensureTodayQuest() {
     const today = formatLocalDate()
     if (state.dailyQuest.date !== today) {
@@ -252,11 +293,21 @@ export function createAppSession() {
     ensureTodayQuest()
     const today = formatLocalDate()
     const wasDue = dueWordIds.value.includes(wordId)
+
+    // Snapshot unlocked badges before updating SRS so we can celebrate newly unlocked medals
+    const prevUnlocked = new Set(
+      stageBadges.value.filter((b) => b.unlocked).map((b) => b.stageId),
+    )
+    const prevMaster = masterBadgeUnlocked.value
+
     const { nextDeck, promotedToDays } = recordSrsAnswer(state.srs, wordId, correct, today)
     state.srs = nextDeck
 
     if (correct) {
       state.totalSolved += 1
+      screen.burstKind = WORD_BY_ID[wordId]?.kind === 'cvce' ? 'magic' : 'sky'
+      screen.burstTick += 1
+
       if (promotedToDays !== null) {
         showToast(`🔁 复习成功！${promotedToDays} 天后再见面`)
       }
@@ -268,6 +319,17 @@ export function createAppSession() {
         }
         screen.showStampModal = true
       }
+
+      // Queue celebratory modal for any newly unlocked stage or master badge
+      for (const b of stageBadges.value) {
+        if (b.unlocked && !prevUnlocked.has(b.stageId)) {
+          screen.pendingBadges.push(b.stageId)
+        }
+      }
+      if (masterBadgeUnlocked.value && !prevMaster) {
+        screen.pendingBadges.push('master')
+      }
+      flushPendingBadges()
     }
   }
 
@@ -292,6 +354,14 @@ export function createAppSession() {
     if (preset === 'short') state.activeStages = [1, 2, 3, 4, 5]
     else if (preset === 'magic') state.activeStages = [6, 7]
     else state.activeStages = [1, 2, 3, 4, 5, 6, 7]
+  }
+
+  function focusSkillPractice(skill: PhonicsSkillReport): PlayKind {
+    state.activeStages = [...skill.stages]
+    state.activeMode = skill.recommendedMode
+    screen.current = 'play'
+    showToast(`🎯 已切换到「${skill.labelZh}」专项练习`)
+    return skill.recommendedMode
   }
 
   function toggleMastered(wordId: string): void {
@@ -332,6 +402,7 @@ export function createAppSession() {
     const payload: BackupPayload = {
       v: 1,
       stages: [...state.activeStages],
+      includeExtraWords: state.includeExtraWords,
       roundSize: state.roundSize,
       showColorCode: state.showColorCode,
       showIpa: state.showIpa,
@@ -353,6 +424,7 @@ export function createAppSession() {
     const decoded = decodeBackup(code)
     if (!decoded) return false
     state.activeStages = decoded.stages
+    state.includeExtraWords = decoded.includeExtraWords === true
     state.roundSize = decoded.roundSize
     state.showColorCode = decoded.showColorCode
     state.showIpa = decoded.showIpa
@@ -373,6 +445,8 @@ export function createAppSession() {
   function resetAllProgress(): void {
     const fresh = defaultState()
     Object.assign(state, fresh)
+    screen.unlockedBadge = null
+    screen.pendingBadges = []
     showToast('已重置本机学习进度')
   }
 
@@ -386,6 +460,8 @@ export function createAppSession() {
     graduationSuggestions,
     srsSummary,
     streakDays,
+    phonicsDiagnostics,
+    weakestSkill,
     stageBadges,
     masterBadgeUnlocked,
     practicedWordCount,
@@ -393,8 +469,11 @@ export function createAppSession() {
     ensureTodayQuest,
     recordOutcome,
     recordRoundFinished,
+    dismissBadgeModal,
+    dismissStampModal,
     toggleStage,
     applyStagePreset,
+    focusSkillPractice,
     toggleMastered,
     setStageMastered,
     toggleFocus,

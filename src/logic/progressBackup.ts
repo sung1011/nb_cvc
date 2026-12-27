@@ -7,6 +7,7 @@ export const BACKUP_PREFIX = 'YQP1:'
 export interface BackupPayload {
   v: 1
   stages: StageId[]
+  includeExtraWords?: boolean
   roundSize: 5 | 10
   showColorCode: boolean
   showIpa: boolean
@@ -56,6 +57,7 @@ export function decodeBackup(raw: string): BackupPayload | null {
     return {
       v: 1,
       stages: validStages.length > 0 ? validStages : [1, 2, 3, 4, 5, 6, 7],
+      includeExtraWords: parsed.includeExtraWords === true,
       roundSize: parsed.roundSize === 10 ? 10 : 5,
       showColorCode: parsed.showColorCode !== false,
       showIpa: parsed.showIpa !== false,

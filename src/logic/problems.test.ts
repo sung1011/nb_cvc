@@ -117,4 +117,57 @@ describe('all 6 phonics play mode generators', () => {
     expect(round).toHaveLength(10)
     expect(new Set(round.map((p) => p.word.id)).size).toBe(10)
   })
+
+  it('respects includeExtra: false across generators and attaches word-specific phonemes to BuilderTile', () => {
+    const blendCore = buildBlendRound({
+      activeStages: [1, 2, 3, 4, 5, 6, 7],
+      masteredIds: new Set(),
+      focusIds: [],
+      dueIds: [],
+      count: 20,
+      includeExtra: false,
+      rng: makeRng(11),
+    })
+    expect(blendCore.every((p) => p.word.tier === 'core')).toBe(true)
+
+    const magicCore = buildMagicRound({
+      activeStages: [6, 7],
+      masteredIds: new Set(),
+      focusIds: [],
+      dueIds: [],
+      count: 10,
+      includeExtra: false,
+      rng: makeRng(12),
+    })
+    expect(magicCore.every((p) => p.pair.cvc.tier === 'core' && p.pair.cvce.tier === 'core')).toBe(true)
+
+    // Verify context-aware phonemes on required BuilderTile entries (hope -> o_long, nose -> z, huge -> g_soft/u_long_ju)
+    const buildRound = buildTileBuildRound({
+      activeStages: [7],
+      masteredIds: new Set(),
+      focusIds: ['hope', 'nose', 'huge', 'pete'],
+      dueIds: [],
+      count: 10,
+      includeExtra: false,
+      rng: makeRng(13),
+    })
+    const hopeProb = buildRound.find((p) => p.word.id === 'hope')
+    expect(hopeProb).toBeDefined()
+    const hopeO = hopeProb!.tray.find((t) => t.id.startsWith('req-') && t.letter === 'o')
+    expect(hopeO?.phoneme).toBe('o_long')
+
+    const noseProb = buildRound.find((p) => p.word.id === 'nose')
+    if (noseProb) {
+      const noseS = noseProb.tray.find((t) => t.id.startsWith('req-') && t.letter === 's')
+      expect(noseS?.phoneme).toBe('z')
+    }
+
+    const hugeProb = buildRound.find((p) => p.word.id === 'huge')
+    if (hugeProb) {
+      const hugeG = hugeProb.tray.find((t) => t.id.startsWith('req-') && t.letter === 'g')
+      const hugeU = hugeProb.tray.find((t) => t.id.startsWith('req-') && t.letter === 'u')
+      expect(hugeG?.phoneme).toBe('g_soft')
+      expect(hugeU?.phoneme).toBe('u_long_ju')
+    }
+  })
 })

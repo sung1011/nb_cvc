@@ -50,6 +50,7 @@ function startNewRound() {
     focusIds: props.session.state.focusIds,
     dueIds: props.session.dueWordIds.value,
     count: props.session.state.roundSize,
+    includeExtra: props.session.state.includeExtraWords,
   })
   index.value = 0
   reviewCount.value = 0
@@ -125,7 +126,11 @@ function judge(gotIt: boolean) {
 }
 
 watch(
-  () => [props.session.state.activeStages.join(','), props.session.state.roundSize],
+  () => [
+    props.session.state.activeStages.join(','),
+    props.session.state.roundSize,
+    props.session.state.includeExtraWords,
+  ],
   startNewRound,
   { immediate: true },
 )
@@ -239,15 +244,15 @@ onUnmounted(() => {
 .mode-wrap {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .read-card {
-  padding: 22px 16px 24px;
+  padding: 16px 14px 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .read-prompt {

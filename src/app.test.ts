@@ -109,4 +109,43 @@ describe('App mount, mode navigation, and URL deep-linking tests', () => {
     app.unmount()
     root.remove()
   })
+
+  it('starts DailyQuestBar collapsed, veils Blend picture until revealed, and hides Magic E listen spoilers', async () => {
+    const root = document.createElement('div')
+    document.body.appendChild(root)
+    const app = createApp(App)
+    app.mount(root)
+    await nextTick()
+
+    // DailyQuestBar starts collapsed as compact trigger pill and expands on click
+    expect(root.querySelector('.quest-popover')).toBeNull()
+    const trigger = root.querySelector('.quest-trigger') as HTMLButtonElement | null
+    expect(trigger).not.toBeNull()
+    trigger!.click()
+    await nextTick()
+    expect(root.querySelector('.quest-popover')).not.toBeNull()
+
+    // Blend picture starts veiled with mystery curtain and unveils on click
+    expect(root.querySelector('.word-pic--veiled')).not.toBeNull()
+    const pic = root.querySelector('.word-pic') as HTMLElement | null
+    pic!.click()
+    await nextTick()
+    expect(root.querySelector('.word-pic--veiled')).toBeNull()
+
+    // Switch to Magic E, complete problem 0 (cast), advance to problem 1 (listen) -> no spoiler pics on choice cards!
+    const magicBtn = root.querySelector('button[aria-label="魔法 E 工坊"]') as HTMLButtonElement
+    magicBtn.click()
+    await nextTick()
+    ;(root.querySelector('.magic-wand-cta') as HTMLButtonElement).click()
+    await nextTick()
+    ;(root.querySelector('.next-btn') as HTMLButtonElement).click()
+    await nextTick()
+
+    const listenCards = root.querySelectorAll('.listen-card')
+    expect(listenCards.length).toBe(2)
+    expect(root.querySelectorAll('.listen-card .word-pic').length).toBe(0)
+
+    app.unmount()
+    root.remove()
+  })
 })

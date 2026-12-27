@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { compareSemver } from './appVersion'
 import { advanceDailyQuest, computeStreakDays, createDailyQuest } from './dailyQuest'
+import { computePhonicsDiagnostics, findWeakestSkill } from './phonicsStats'
 import { decodeBackup, encodeBackup } from './progressBackup'
 import { AWAY_RESET_MS, tickRestClock } from './restReminder'
 import {
@@ -104,5 +105,23 @@ describe('SRS spaced review, daily quests, rest reminder, backup, and semver', (
     expect(compareSemver('0.2.0', '0.1.0')).toBeGreaterThan(0)
     expect(compareSemver('0.1.0', '0.1.0')).toBe(0)
     expect(compareSemver('0.1.0', '0.1.1')).toBeLessThan(0)
+  })
+
+  it('computes per-vowel and Magic E accuracy diagnostics and flags the weakest skill', () => {
+    const deck: SrsDeck = {
+      cat: { box: 2, dueDate: '2026-12-28', lastReviewed: '2026-12-27', correct: 5, streak: 5, misses: 0 },
+      pet: { box: 1, dueDate: '2026-12-27', lastReviewed: '2026-12-27', correct: 1, streak: 0, misses: 3 },
+      hope: { box: 1, dueDate: '2026-12-27', lastReviewed: '2026-12-27', correct: 3, streak: 1, misses: 1 },
+    }
+    const reports = computePhonicsDiagnostics(deck)
+    const shortA = reports.find((r) => r.id === 'short_a')
+    const shortE = reports.find((r) => r.id === 'short_e')
+    const magicE = reports.find((r) => r.id === 'magic_e')
+    expect(shortA?.accuracyPct).toBe(100)
+    expect(shortA?.status).toBe('strong')
+    expect(shortE?.accuracyPct).toBe(25)
+    expect(shortE?.status).toBe('weak')
+    expect(magicE?.accuracyPct).toBe(75)
+    expect(findWeakestSkill(reports)?.id).toBe('short_e')
   })
 })

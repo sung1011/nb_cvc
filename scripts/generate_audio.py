@@ -3,15 +3,19 @@
 Generate the offline US English phonics MP3 audio pack for nb_cvc (一起拼):
 - 153 word pronunciations in public/audio/words/<id>.mp3 (en-US-JennyNeural, clear unhurried rate)
 - 31 pure phonics phoneme sounds in public/audio/phonemes/<key>.mp3
-  (carefully crafted carrier words / clean phonetic cues + ffmpeg silence trim & crisp stop shaping
-   so consonants never spell out letter names and vowels match authentic American English phonics!)
+  using frame-level RMS energy & Zero-Crossing Rate (ZCR) acoustic boundary detection
+  + RMS loudness normalization so every phoneme is crisp, audible, and free of carrier bleed!
 - Warm bilingual cue / celebration clips in public/audio/cues/<key>.mp3
 """
+from __future__ import annotations
+
 import asyncio
-import os
+import math
 import re
+import struct
 import subprocess
 import tempfile
+import wave
 from pathlib import Path
 import edge_tts
 
@@ -23,6 +27,7 @@ OUT_CUES = ROOT / "public" / "audio" / "cues"
 
 VOICE_EN = "en-US-JennyNeural"
 VOICE_ZH = "zh-CN-XiaoxiaoNeural"
+SAMPLE_RATE = 24000
 
 # Direct spoken text for words that benefit from natural lowercase spelling or clear pronunciation
 WORD_SPEECH_OVERRIDE = {
@@ -42,50 +47,52 @@ WORD_SPEECH_OVERRIDE = {
     "tote": "tote.",
 }
 
-# Phonics phoneme generation specs:
-# mode = "direct": synthesize clean phonetic cue, trim silence, optional max_dur fade-out for stops
-# mode = "slice_start" / "slice_end" / "slice_mid": synthesize a slow clear real English word with
-#   en-US-JennyNeural and extract the exact clean pure phoneme segment (warm neural timbre, zero letter-name risk!)
-PHONEME_SPECS = {
-    # Long vowels (exact letter names / pure long sounds — neural TTS reads these cleanly)
-    "a_long": ("direct", "ay.", "-22%", None),
-    "e_long": ("direct", "ee.", "-22%", None),
-    "i_long": ("direct", "eye.", "-22%", None),
-    "o_long": ("direct", "oh.", "-22%", None),
-    "u_long_ju": ("direct", "you.", "-22%", None),
-    "u_long_u": ("direct", "ooh.", "-22%", None),
+# Acoustic extraction strategies for the 31 US English phonemes:
+# - "direct": trim silence, optional max_dur soft trim, RMS normalize
+# - "before_closure": extract leading vowel strictly before voiceless stop closure dip (at -> /æ/, it -> /ɪ/)
+# - "tail_fricative": extract trailing high-ZCR fricative after vowel (off -> /f/, hiss -> /s/, buzz -> /z/)
+# - "after_closure": extract burst + fricative strictly after stop closure dip (box -> /ks/)
+# - "lead_breathy": extract initial voiceless breathy onset before vowel voicing jump (ha -> /h/), gently stretched
+# - "tail_sonorant": extract steady post-vowel low-ZCR sonorant plateau (all -> /l/, hum -> /m/, on -> /n/)
+PHONEME_SPECS: dict[str, tuple[str, str, str, dict]] = {
+    # Long vowels (pure long sounds)
+    "a_long": ("direct", "ay.", "-22%", {"max_dur": 0.44}),
+    "e_long": ("direct", "ee.", "-22%", {"max_dur": 0.44}),
+    "i_long": ("direct", "eye.", "-22%", {"max_dur": 0.44}),
+    "o_long": ("direct", "oh.", "-22%", {"max_dur": 0.44}),
+    "u_long_ju": ("direct", "you.", "-22%", {"max_dur": 0.44}),
+    "u_long_u": ("direct", "ooh.", "-22%", {"max_dur": 0.44}),
 
-    # Short vowels (pure American English short vowel sounds)
-    # Using slow carrier words with voiceless/clean boundaries or clear phonetic cues
-    "a_short": ("slice_mid", "at.", "-35%", (0.00, 0.28)),      # pure /æ/ from "at" before /t/ closure
-    "e_short": ("direct", "eh.", "-25%", 0.34),                 # pure /ɛ/
-    "i_short": ("slice_mid", "it.", "-35%", (0.00, 0.24)),      # pure /ɪ/ from "it" before /t/ closure
-    "o_short": ("direct", "ah.", "-25%", 0.38),                 # pure /ɑː/
-    "u_short": ("direct", "uh.", "-25%", 0.34),                 # pure /ʌ/
+    # Short vowels (pure US English short vowels, cut strictly before any carrier stop closure)
+    "a_short": ("before_closure", "at.", "-35%", {"min_dur": 0.20, "max_dur": 0.34}),
+    "e_short": ("direct", "eh.", "-25%", {"max_dur": 0.32}),
+    "i_short": ("before_closure", "it.", "-35%", {"min_dur": 0.18, "max_dur": 0.28}),
+    "o_short": ("direct", "ah.", "-25%", {"max_dur": 0.34}),
+    "u_short": ("direct", "uh.", "-25%", {"max_dur": 0.32}),
 
-    # Continuant consonants (extracted cleanly from real words so TTS NEVER spells "eff / ess / em")
-    "f": ("slice_mid", "off.", "-40%", (0.20, 0.52)),           # pure /f/ hiss from "off"
-    "h": ("slice_mid", "ha.", "-40%", (0.00, 0.16)),            # pure breathy /h/
-    "l": ("slice_mid", "all.", "-40%", (0.22, 0.52)),           # pure /l/
-    "m": ("direct", "hmm.", "-30%", 0.38),                      # warm closed-lip /m/ (trimmed after slight onset)
-    "n": ("slice_mid", "on.", "-40%", (0.24, 0.56)),            # pure /n/
-    "r": ("slice_mid", "run.", "-40%", (0.00, 0.22)),           # pure /r/ onset
-    "s": ("slice_mid", "hiss.", "-40%", (0.20, 0.54)),          # pure snake /s/
-    "v": ("slice_mid", "of.", "-40%", (0.20, 0.50)),            # pure voiced /v/
-    "z": ("slice_mid", "buzz.", "-40%", (0.22, 0.54)),          # pure bee /z/
+    # Continuant consonants (extracted via ZCR/RMS envelope transitions)
+    "f": ("tail_fricative", "off.", "-50%", {"zcr_thresh": 0.28, "target_rms_db": -19.0}),
+    "h": ("lead_breathy", "ha.", "-55%", {"stretch": 0.62, "target_rms_db": -20.0}),
+    "l": ("tail_sonorant", "all.", "-40%", {"zcr_max": 0.04, "drop_db": 5.5, "min_dur": 0.20}),
+    "m": ("tail_sonorant", "hum.", "-40%", {"zcr_max": 0.035, "drop_db": 8.0, "min_dur": 0.22}),
+    "n": ("tail_sonorant", "on.", "-40%", {"zcr_max": 0.035, "drop_db": 7.5, "min_dur": 0.22}),
+    "r": ("direct", "err.", "-35%", {"max_dur": 0.32}),
+    "s": ("tail_fricative", "hiss.", "-40%", {"zcr_thresh": 0.30, "target_rms_db": -18.5}),
+    "v": ("direct", "vuh.", "-20%", {"max_dur": 0.23}),
+    "z": ("tail_fricative", "buzz.", "-40%", {"zcr_thresh": 0.24, "target_rms_db": -18.0}),
 
-    # Stop & affricate consonants (crisp light release, short trim so no heavy "buuuuh" schwa)
-    "b": ("direct", "buh.", "-15%", 0.24),
-    "c": ("direct", "kuh.", "-15%", 0.22),
-    "d": ("direct", "duh.", "-15%", 0.24),
-    "g": ("direct", "guh.", "-15%", 0.24),
-    "g_soft": ("direct", "juh.", "-15%", 0.26),
-    "j": ("direct", "juh.", "-15%", 0.26),
-    "k": ("direct", "kuh.", "-15%", 0.22),
-    "p": ("direct", "puh.", "-15%", 0.22),
-    "t": ("direct", "tuh.", "-15%", 0.22),
-    "w": ("direct", "wuh.", "-15%", 0.25),
-    "x": ("slice_mid", "box.", "-35%", (0.24, 0.58)),           # pure /ks/
+    # Stop & affricate consonants (crisp light release, short trim so no heavy schwa)
+    "b": ("direct", "buh.", "-15%", {"max_dur": 0.23}),
+    "c": ("direct", "kuh.", "-15%", {"max_dur": 0.21}),
+    "d": ("direct", "duh.", "-15%", {"max_dur": 0.23}),
+    "g": ("direct", "guh.", "-15%", {"max_dur": 0.23}),
+    "g_soft": ("direct", "juh.", "-15%", {"max_dur": 0.25}),
+    "j": ("direct", "juh.", "-15%", {"max_dur": 0.25}),
+    "k": ("direct", "kuh.", "-15%", {"max_dur": 0.21}),
+    "p": ("direct", "puh.", "-15%", {"max_dur": 0.21}),
+    "t": ("direct", "tuh.", "-15%", {"max_dur": 0.21}),
+    "w": ("direct", "wuh.", "-15%", {"max_dur": 0.24}),
+    "x": ("after_closure", "box.", "-35%", {"target_rms_db": -18.5}),
 }
 
 CUES = {
@@ -102,10 +109,7 @@ CUES = {
 
 
 def run_ffmpeg(args: list[str]) -> None:
-    subprocess.run(
-        ["ffmpeg", "-y", "-loglevel", "error", *args],
-        check=True,
-    )
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *args], check=True)
 
 
 def get_duration(path: Path) -> float:
@@ -138,8 +142,201 @@ async def synth_raw(text: str, voice: str, rate: str, dst: Path) -> None:
             await asyncio.sleep(0.8 * (attempt + 1))
 
 
-def trim_clean_mp3(src: Path, dst: Path, max_dur: float | None = None, fade_out: float = 0.04) -> None:
-    # Remove leading & trailing silence aggressively, normalize loudness, encode compact crisp 48k mono MP3
+def decode_trimmed_pcm(src: Path, tmp_wav: Path, thresh_db: int = -45) -> list[int]:
+    run_ffmpeg(
+        [
+            "-i",
+            str(src),
+            "-af",
+            (
+                f"silenceremove=start_periods=1:start_silence=0.01:start_threshold={thresh_db}dB,"
+                f"areverse,"
+                f"silenceremove=start_periods=1:start_silence=0.01:start_threshold={thresh_db}dB,"
+                f"areverse"
+            ),
+            "-ar",
+            str(SAMPLE_RATE),
+            "-ac",
+            "1",
+            str(tmp_wav),
+        ]
+    )
+    with wave.open(str(tmp_wav), "rb") as wf:
+        raw = wf.readframes(wf.getnframes())
+    return list(struct.unpack(f"<{len(raw) // 2}h", raw))
+
+
+def analyze_frames(samples: list[int], win_ms: int = 10) -> list[tuple[float, float, float]]:
+    """Return list of (time_s, rms_db, zcr) per 10ms frame."""
+    win = int(SAMPLE_RATE * win_ms / 1000)
+    frames: list[tuple[float, float, float]] = []
+    for i in range(0, len(samples), win):
+        chunk = samples[i : i + win]
+        if len(chunk) < win // 2:
+            continue
+        rms = math.sqrt(sum(x * x for x in chunk) / len(chunk)) / 32768.0
+        db = 20.0 * math.log10(rms) if rms > 1e-5 else -96.0
+        zcr = sum(1 for a, b in zip(chunk, chunk[1:]) if (a >= 0) != (b >= 0)) / len(chunk)
+        frames.append((i / SAMPLE_RATE, db, zcr))
+    return frames
+
+
+def write_normalized_mp3(
+    samples: list[int],
+    dst: Path,
+    fade_in_s: float = 0.018,
+    fade_out_s: float = 0.042,
+    target_rms_db: float = -17.5,
+    peak_ceil_db: float = -2.5,
+    stretch: float | None = None,
+) -> None:
+    if not samples:
+        raise RuntimeError(f"Empty sample slice for {dst.name}")
+
+    # Apply smooth linear fade-in/out directly in PCM to guarantee click-free edges
+    n = len(samples)
+    fi = min(int(fade_in_s * SAMPLE_RATE), n // 3)
+    fo = min(int(fade_out_s * SAMPLE_RATE), n // 2)
+    shaped = [float(x) for x in samples]
+    for i in range(fi):
+        shaped[i] *= i / max(1, fi)
+    for i in range(fo):
+        shaped[n - 1 - i] *= i / max(1, fo)
+
+    # Compute RMS and peak, then apply gentle gain toward target_rms_db without exceeding peak_ceil_db
+    rms = math.sqrt(sum(x * x for x in shaped) / n) / 32768.0
+    peak = max(abs(x) for x in shaped) / 32768.0
+    if rms > 1e-5 and peak > 1e-5:
+        target_rms = 10 ** (target_rms_db / 20.0)
+        peak_ceil = 10 ** (peak_ceil_db / 20.0)
+        gain = min(target_rms / rms, peak_ceil / peak, 14.0)
+        shaped = [max(-32767.0, min(32767.0, x * gain)) for x in shaped]
+
+    pcm = [int(round(x)) for x in shaped]
+    tmp_wav = dst.with_suffix(".norm.wav")
+    with wave.open(str(tmp_wav), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(SAMPLE_RATE)
+        wf.writeframes(struct.pack(f"<{len(pcm)}h", *pcm))
+
+    af = ["apad=pad_dur=0.02"]
+    if stretch is not None:
+        af.insert(0, f"atempo={stretch:.2f}")
+
+    run_ffmpeg(
+        [
+            "-i",
+            str(tmp_wav),
+            "-af",
+            ",".join(af),
+            "-codec:a",
+            "libmp3lame",
+            "-b:a",
+            "48k",
+            str(dst),
+        ]
+    )
+    tmp_wav.unlink(missing_ok=True)
+
+
+def extract_phoneme(src: Path, dst: Path, mode: str, opts: dict) -> None:
+    tmp_wav = dst.with_suffix(".trim.wav")
+    samples = decode_trimmed_pcm(src, tmp_wav)
+    tmp_wav.unlink(missing_ok=True)
+    dur = len(samples) / SAMPLE_RATE
+    frames = analyze_frames(samples, win_ms=10)
+    peak_db = max((f[1] for f in frames), default=-20.0)
+    peak_idx = max(range(len(frames)), key=lambda i: frames[i][1]) if frames else 0
+
+    s0 = 0.0
+    s1 = dur
+
+    if mode == "direct":
+        max_dur = opts.get("max_dur")
+        if max_dur is not None:
+            s1 = min(dur, float(max_dur))
+
+    elif mode == "before_closure":
+        # Find stop closure dip after vowel peak (energy drops >20dB below peak)
+        cut = dur
+        for t, db, _zcr in frames[peak_idx + 2 :]:
+            if db < peak_db - 20.0:
+                cut = t
+                break
+        min_d = float(opts.get("min_dur", 0.18))
+        max_d = float(opts.get("max_dur", 0.34))
+        s0 = 0.0
+        s1 = max(min_d, min(max_d, cut))
+
+    elif mode == "tail_fricative":
+        # Find first sustained high-ZCR frame after vowel peak (pure fricative onset)
+        z_thresh = float(opts.get("zcr_thresh", 0.28))
+        start_t = max(0.0, dur - 0.24)
+        for i in range(peak_idx + 2, len(frames) - 1):
+            t, _db, zcr = frames[i]
+            if zcr >= z_thresh and frames[i + 1][2] >= z_thresh * 0.85:
+                start_t = t + 0.01
+                break
+        s0 = min(start_t, max(0.0, dur - 0.16))
+        s1 = dur
+
+    elif mode == "after_closure":
+        # Find voiceless stop closure dip (<-45dB) after vowel peak, then start at the release burst!
+        in_dip = False
+        burst_t = max(0.0, dur - 0.26)
+        for t, db, _zcr in frames[peak_idx + 2 :]:
+            if not in_dip and db < -45.0:
+                in_dip = True
+            elif in_dip and db > -44.0:
+                burst_t = max(0.0, t - 0.005)
+                break
+        s0 = min(burst_t, max(0.0, dur - 0.18))
+        s1 = dur
+
+    elif mode == "lead_breathy":
+        # Extract initial breathy unvoiced /h/ strictly before the voiced vowel jump
+        end_t = 0.09
+        for t, db, zcr in frames:
+            if t >= 0.04 and (db > -28.0 or zcr < 0.09):
+                end_t = max(0.06, t - 0.005)
+                break
+        s0 = 0.0
+        s1 = min(dur, end_t)
+
+    elif mode == "tail_sonorant":
+        # Find steady post-vowel low-ZCR sonorant plateau (e.g. /l/, /m/, /n/)
+        z_max = float(opts.get("zcr_max", 0.035))
+        drop_db = float(opts.get("drop_db", 7.0))
+        min_d = float(opts.get("min_dur", 0.20))
+        start_t = max(0.0, dur - min_d)
+        for i in range(peak_idx + 4, len(frames) - 2):
+            t, db, zcr = frames[i]
+            if (
+                db <= peak_db - drop_db
+                and zcr <= z_max
+                and frames[i + 1][2] <= z_max
+                and dur - t >= 0.16
+            ):
+                start_t = t
+                break
+        s0 = min(start_t, max(0.0, dur - min_d))
+        s1 = dur
+
+    i0 = max(0, min(len(samples) - 1, int(s0 * SAMPLE_RATE)))
+    i1 = max(i0 + int(0.05 * SAMPLE_RATE), min(len(samples), int(s1 * SAMPLE_RATE)))
+    sliced = samples[i0:i1]
+    write_normalized_mp3(
+        sliced,
+        dst,
+        fade_in_s=0.012 if mode in ("direct", "before_closure", "after_closure") else 0.022,
+        fade_out_s=0.038 if mode != "lead_breathy" else 0.020,
+        target_rms_db=float(opts.get("target_rms_db", -17.5)),
+        stretch=opts.get("stretch"),
+    )
+
+
+def trim_clean_mp3(src: Path, dst: Path) -> None:
     af = [
         "silenceremove=start_periods=1:start_silence=0.02:start_threshold=-42dB",
         "areverse",
@@ -147,54 +344,23 @@ def trim_clean_mp3(src: Path, dst: Path, max_dur: float | None = None, fade_out:
         "areverse",
         "apad=pad_dur=0.03",
     ]
-    tmp_trim = dst.with_suffix(".trim.wav")
-    run_ffmpeg(["-i", str(src), "-af", ",".join(af), "-ar", "24000", "-ac", "1", str(tmp_trim)])
-    dur = get_duration(tmp_trim)
-    if max_dur is not None and dur > max_dur:
-        st = max(0.0, max_dur - fade_out)
-        run_ffmpeg([
-            "-i", str(tmp_trim),
-            "-t", f"{max_dur:.3f}",
-            "-af", f"afade=t=out:st={st:.3f}:d={fade_out:.3f}",
-            "-codec:a", "libmp3lame", "-b:a", "48k",
-            str(dst),
-        ])
-    else:
-        run_ffmpeg([
-            "-i", str(tmp_trim),
-            "-codec:a", "libmp3lame", "-b:a", "48k",
-            str(dst),
-        ])
-    tmp_trim.unlink(missing_ok=True)
+    run_ffmpeg(["-i", str(src), "-af", ",".join(af), "-ar", str(SAMPLE_RATE), "-ac", "1", "-codec:a", "libmp3lame", "-b:a", "48k", str(dst)])
 
 
-def slice_phoneme_mp3(src: Path, dst: Path, start_s: float, end_s: float) -> None:
-    # First trim silence so start_s / end_s are relative to actual speech onset!
-    tmp_trim = dst.with_suffix(".trim.wav")
-    run_ffmpeg([
-        "-i", str(src),
-        "-af", "silenceremove=start_periods=1:start_silence=0.01:start_threshold=-42dB,areverse,silenceremove=start_periods=1:start_silence=0.01:start_threshold=-42dB,areverse",
-        "-ar", "24000", "-ac", "1",
-        str(tmp_trim),
-    ])
-    dur = get_duration(tmp_trim)
-    s0 = min(start_s, max(0.0, dur - 0.14))
-    s1 = min(end_s, dur)
-    if s1 - s0 < 0.12:
-        s0 = max(0.0, dur - 0.18)
-        s1 = dur
-    seg_dur = s1 - s0
-    fade_in = min(0.025, seg_dur * 0.2)
-    fade_out = min(0.045, seg_dur * 0.3)
-    run_ffmpeg([
-        "-i", str(tmp_trim),
-        "-ss", f"{s0:.3f}",
-        "-t", f"{seg_dur:.3f}",
-        "-af", f"afade=t=in:st=0:d={fade_in:.3f},afade=t=out:st={max(0.0, seg_dur - fade_out):.3f}:d={fade_out:.3f},dynaudnorm=f=75:g=5",
-        "-codec:a", "libmp3lame", "-b:a", "48k",
-        str(dst),
-    ])
-    tmp_trim.unlink(missing_ok=True)
+def inspect_mp3_stats(path: Path) -> tuple[float, float, float, float]:
+    with tempfile.TemporaryDirectory() as td:
+        wav = Path(td) / "chk.wav"
+        run_ffmpeg(["-i", str(path), "-ar", str(SAMPLE_RATE), "-ac", "1", str(wav)])
+        with wave.open(str(wav), "rb") as wf:
+            raw = wf.readframes(wf.getnframes())
+            samples = struct.unpack(f"<{len(raw) // 2}h", raw)
+    dur = len(samples) / SAMPLE_RATE
+    peak = max(abs(x) for x in samples) / 32768.0 if samples else 0.0
+    rms = math.sqrt(sum(x * x for x in samples) / len(samples)) / 32768.0 if samples else 0.0
+    peak_db = 20 * math.log10(peak) if peak > 1e-6 else -99.0
+    rms_db = 20 * math.log10(rms) if rms > 1e-6 else -99.0
+    zcr = sum(1 for a, b in zip(samples, samples[1:]) if (a >= 0) != (b >= 0)) / max(1, len(samples))
+    return dur, peak_db, rms_db, zcr
 
 
 async def main() -> None:
@@ -223,18 +389,16 @@ async def main() -> None:
 
         async def gen_phoneme(key: str) -> None:
             dst = OUT_PHONEMES / f"{key}.mp3"
-            mode, text, rate, param = PHONEME_SPECS[key]
+            mode, text, rate, opts = PHONEME_SPECS[key]
             async with sem:
                 raw = tmp / f"p_{key}.mp3"
                 await synth_raw(text, VOICE_EN, rate, raw)
-                if mode == "direct":
-                    trim_clean_mp3(raw, dst, max_dur=param)
-                else:
-                    s0, s1 = param
-                    slice_phoneme_mp3(raw, dst, s0, s1)
+                extract_phoneme(raw, dst, mode, opts)
 
         async def gen_cue(key: str) -> None:
             dst = OUT_CUES / f"{key}.mp3"
+            if dst.exists() and dst.stat().st_size > 800:
+                return
             voice, text, rate = CUES[key]
             async with sem:
                 raw = tmp / f"c_{key}.mp3"
@@ -245,17 +409,21 @@ async def main() -> None:
         await asyncio.gather(*(gen_phoneme(k) for k in PHONEME_SPECS))
         await asyncio.gather(*(gen_cue(k) for k in CUES))
 
-    # Audit every generated file
+    # Quantitative acoustic audit on all 31 phonemes
     word_files = sorted(OUT_WORDS.glob("*.mp3"))
     phon_files = sorted(OUT_PHONEMES.glob("*.mp3"))
     cue_files = sorted(OUT_CUES.glob("*.mp3"))
     total_kb = sum(p.stat().st_size for p in [*word_files, *phon_files, *cue_files]) / 1024
-    bad = [p.name for p in [*word_files, *phon_files, *cue_files] if p.stat().st_size < 400 or get_duration(p) < 0.08]
-    print(f"Generated: {len(word_files)} words, {len(phon_files)} phonemes, {len(cue_files)} cues | Total: {total_kb:.1f} KB")
-    if bad:
-        raise RuntimeError(f"Invalid audio clips detected: {bad}")
+    print(f"Audio pack: {len(word_files)} words, {len(phon_files)} phonemes, {len(cue_files)} cues | Total: {total_kb:.1f} KB")
+
+    bad: list[str] = []
     for pf in phon_files:
-        print(f"  phoneme {pf.stem:10s}: {get_duration(pf):.2f}s ({pf.stat().st_size} B)")
+        dur, peak_db, rms_db, zcr = inspect_mp3_stats(pf)
+        print(f"  phoneme {pf.stem:10s}: dur={dur:.2f}s peak={peak_db:5.1f}dB rms={rms_db:5.1f}dB zcr={zcr:.3f} ({pf.stat().st_size} B)")
+        if dur < 0.12 or rms_db < -26.0 or peak_db < -12.0 or pf.stat().st_size < 600:
+            bad.append(f"{pf.stem}(dur={dur:.2f}s,rms={rms_db:.1f}dB)")
+    if bad:
+        raise RuntimeError(f"Acoustic QA failed on phonemes: {bad}")
 
 
 if __name__ == "__main__":

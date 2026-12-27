@@ -1,12 +1,19 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { STAGES, WORD_BANK, WORD_BY_ID } from '../data/wordBank'
+import { computed, onMounted, ref } from 'vue'
+import {
+  CORE_WORD_COUNT,
+  EXTRA_WORD_COUNT,
+  STAGES,
+  WORD_BANK,
+  WORD_BY_ID,
+} from '../data/wordBank'
 import {
   clearNbCvcCacheAndReload,
   fetchVersions,
   type VersionEntry,
 } from '../logic/appVersion'
 import { precacheOfflineMedia } from '../logic/offlineAudioCache'
+import type { PhonicsSkillReport } from '../logic/phonicsStats'
 import type { RestLimitMinutes } from '../logic/restReminder'
 import { playMagicZap, warmSoundEffects } from '../logic/soundEffects'
 import { playWord } from '../logic/speechEngine'
@@ -18,6 +25,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   back: []
+  practiceSkill: [skill: PhonicsSkillReport]
 }>()
 
 const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.0'
@@ -36,8 +44,14 @@ const REST_OPTIONS: readonly { value: RestLimitMinutes; label: string }[] = [
   { value: 20, label: '20 分钟' },
 ]
 
+const hasDiagnosticData = computed(() =>
+  props.session.phonicsDiagnostics.value.some((r) => r.attempts > 0),
+)
+
 function stageWordCount(stageId: number): number {
-  return WORD_BANK.filter((w) => w.stage === stageId).length
+  return WORD_BANK.filter(
+    (w) => w.stage === stageId && (props.session.state.includeExtraWords || w.tier === 'core'),
+  ).length
 }
 
 function testAudioSample() {
@@ -100,9 +114,35 @@ onMounted(async () => {
       <span class="ver-pill">v{{ appVersion }}</span>
     </header>
 
-    <!-- 1. Stage Range -->
+    <!-- 1. Stage Range & Word Tier -->
     <div class="story-card set-card">
-      <h2 class="set-heading">📚 学习阶段范围</h2>
+      <h2 class="set-heading">📚 学习阶段与词库分级</h2>
+
+      <div class="row-between">
+        <span>词库难度</span>
+        <div class="seg-group">
+          <button
+            type="button"
+            class="seg-btn"
+            :class="{ 'seg-btn--on': !session.state.includeExtraWords }"
+            @click="session.state.includeExtraWords = false"
+          >
+            🌱 核心高频 ({{ CORE_WORD_COUNT }}词)
+          </button>
+          <button
+            type="button"
+            class="seg-btn"
+            :class="{ 'seg-btn--on': session.state.includeExtraWords }"
+            @click="session.state.includeExtraWords = true"
+          >
+            🚀 含进阶词 (+{{ EXTRA_WORD_COUNT }})
+          </button>
+        </div>
+      </div>
+      <p class="set-desc">
+        默认优先练 5–7 岁最熟悉的 {{ CORE_WORD_COUNT }} 个日常词与 20 组经典魔法 E 对子；开启进阶词后加入 <code>mope / vane / cod / tote</code> 等扩展词。
+      </p>
+
       <div class="preset-row">
         <button type="button" class="mini-pill" @click="session.applyStagePreset('short')">
           🔤 仅短元音 (1–5)
@@ -135,7 +175,53 @@ onMounted(async () => {
       </div>
     </div>
 
-    <!-- 2. Scaffolding & Round Size -->
+    <!-- 2. Vowel & Magic E Accuracy Diagnostics -->
+    <div class="story-card set-card">
+      <div class="diag-head">
+        <h2 class="set-heading">📊 元音与魔法 E 正确率诊断</h2>
+        <button
+          v-if="session.weakestSkill.value"
+          type="button"
+          class="mini-pill mini-pill--focus"
+          @click="emit('practiceSkill', session.weakestSkill.value)"
+        >
+          🎯 专练「{{ session.weakestSkill.value.labelZh }}」→
+        </button>
+      </div>
+
+      <p v-if="!hasDiagnosticData" class="set-desc">
+        完成几道练习后，这里会自动按 5 个短元音和魔法 E 统计孩子最容易混淆的发音，支持一键定向加练。
+      </p>
+
+      <div class="diag-list">
+        <div v-for="skill in session.phonicsDiagnostics.value" :key="skill.id" class="diag-row">
+          <div class="diag-row__label">
+            <strong>{{ skill.labelZh }}</strong>
+            <span>{{ skill.ipaHint }}</span>
+          </div>
+          <div class="diag-track">
+            <div
+              class="diag-fill"
+              :class="`diag-fill--${skill.status}`"
+              :style="{ width: skill.accuracyPct === null ? '0%' : `${Math.max(8, skill.accuracyPct)}%` }"
+            />
+          </div>
+          <span class="diag-pct" :class="`diag-pct--${skill.status}`">
+            {{ skill.accuracyPct === null ? '未测' : `${skill.accuracyPct}%` }}
+          </span>
+          <button
+            type="button"
+            class="diag-go"
+            :title="`专注练习 ${skill.labelZh}`"
+            @click="emit('practiceSkill', skill)"
+          >
+            练
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Scaffolding & Round Size -->
     <div class="story-card set-card">
       <h2 class="set-heading">🎛️ 题量与拼读辅助</h2>
       <div class="row-between">
@@ -192,7 +278,7 @@ onMounted(async () => {
       </div>
     </div>
 
-    <!-- 3. SRS Spaced Review Plan -->
+    <!-- 4. SRS Spaced Review Plan -->
     <div class="story-card set-card">
       <h2 class="set-heading">🔁 遗忘曲线复习计划（Leitner）</h2>
       <div class="srs-stats">
@@ -389,6 +475,103 @@ onMounted(async () => {
   background: var(--purple-light);
   border-color: #cfc0f5;
   color: var(--purple-lip);
+}
+
+.mini-pill--focus {
+  background: var(--gold-light);
+  border-color: #f3c84d;
+  color: var(--gold-dark);
+}
+
+.diag-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.diag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.diag-row {
+  display: grid;
+  grid-template-columns: 94px 1fr 44px 34px;
+  align-items: center;
+  gap: 8px;
+}
+
+.diag-row__label {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.84rem;
+}
+
+.diag-row__label span {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.diag-track {
+  height: 11px;
+  border-radius: 999px;
+  background: #edf5fd;
+  overflow: hidden;
+}
+
+.diag-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.diag-fill--strong {
+  background: linear-gradient(90deg, var(--teal-bright), var(--teal));
+}
+
+.diag-fill--growing {
+  background: linear-gradient(90deg, #ffdf6d, var(--gold));
+}
+
+.diag-fill--weak {
+  background: linear-gradient(90deg, #ff9966, #f06548);
+}
+
+.diag-fill--untested {
+  background: transparent;
+}
+
+.diag-pct {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: right;
+  color: var(--muted);
+}
+
+.diag-pct--strong {
+  color: var(--teal-lip);
+}
+
+.diag-pct--weak {
+  color: #d44d34;
+}
+
+.diag-go {
+  height: 28px;
+  border-radius: 999px;
+  background: #f2f8ff;
+  border: 1.5px solid #d5e6f7;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--coral);
+}
+
+.diag-go:active {
+  transform: scale(0.95);
 }
 
 .stage-grid {

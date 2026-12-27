@@ -2,19 +2,33 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ALL_PHONEME_KEYS, PHONEMES } from './phonemes'
-import { MAGIC_PAIRS, STAGES, WORD_BANK, WORD_BY_ID } from './wordBank'
+import {
+  CORE_WORD_COUNT,
+  EXTRA_WORD_COUNT,
+  MAGIC_PAIRS,
+  STAGES,
+  WORD_BANK,
+  WORD_BY_ID,
+  getWordsForStages,
+} from './wordBank'
 
 const ROOT = path.resolve(__dirname, '../..')
 
 describe('wordBank & media asset integrity', () => {
-  it('contains 153 unique valid CVC/CVCe words across 7 stages', () => {
+  it('contains 153 unique valid CVC/CVCe words split cleanly into core and extra tiers across 7 stages', () => {
     expect(WORD_BANK.length).toBe(153)
+    expect(CORE_WORD_COUNT).toBe(121)
+    expect(EXTRA_WORD_COUNT).toBe(32)
+    expect(CORE_WORD_COUNT + EXTRA_WORD_COUNT).toBe(WORD_BANK.length)
     const ids = new Set(WORD_BANK.map((w) => w.id))
     expect(ids.size).toBe(WORD_BANK.length)
 
     for (const s of STAGES) {
       const stageWords = WORD_BANK.filter((w) => w.stage === s.id)
       expect(stageWords.length).toBeGreaterThanOrEqual(16)
+      const coreWords = getWordsForStages([s.id], false)
+      expect(coreWords.length).toBeGreaterThanOrEqual(13)
+      expect(coreWords.every((w) => w.tier === 'core')).toBe(true)
     }
   })
 

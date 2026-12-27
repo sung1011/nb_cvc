@@ -27,6 +27,7 @@ const emit = defineEmits<{
 const problems = ref<BlendProblem[]>([])
 const index = ref(0)
 const blended = ref(false)
+const peeked = ref(false)
 const finished = ref(false)
 const activeTileIdx = ref(-1)
 const trainPct = ref(0)
@@ -52,6 +53,7 @@ function startNewRound() {
     focusIds: props.session.state.focusIds,
     dueIds: props.session.dueWordIds.value,
     count: props.session.state.roundSize,
+    includeExtra: props.session.state.includeExtraWords,
   })
   index.value = 0
   resetCardState()
@@ -62,10 +64,21 @@ function resetCardState() {
   cancelSeq?.()
   cancelSpeech()
   blended.value = false
+  peeked.value = false
   activeTileIdx.value = -1
   trainPct.value = 0
   dragging.value = false
   lastSpokenIdx.value = -1
+}
+
+function onPictureTap() {
+  warmSoundEffects()
+  if (!blended.value && !peeked.value) {
+    peeked.value = true
+    playTileTap(2)
+    return
+  }
+  finishBlend()
 }
 
 function finishBlend() {
@@ -73,6 +86,7 @@ function finishBlend() {
   if (!w) return
   trainPct.value = 100
   activeTileIdx.value = -1
+  peeked.value = true
   if (!blended.value) {
     blended.value = true
     if (w.kind === 'cvce') playMagicZap()
@@ -190,7 +204,11 @@ function nextCard() {
 }
 
 watch(
-  () => [props.session.state.activeStages.join(','), props.session.state.roundSize],
+  () => [
+    props.session.state.activeStages.join(','),
+    props.session.state.roundSize,
+    props.session.state.includeExtraWords,
+  ],
   startNewRound,
   { immediate: true },
 )
@@ -227,9 +245,9 @@ onUnmounted(() => {
             :word-id="current.word.id"
             :alt="current.word.word"
             size="lg"
-            :veiled="!blended && !session.state.showPictures"
+            :veiled="!blended && !peeked"
             clickable
-            @tap="finishBlend"
+            @tap="onPictureTap"
           />
           <button
             type="button"
@@ -245,7 +263,7 @@ onUnmounted(() => {
             <span v-if="session.state.showIpa" class="word-reveal__ipa">{{ current.word.ipa }}</span>
             <span v-if="session.state.showZh" class="word-reveal__zh">{{ current.word.zh }}</span>
           </div>
-          <p v-else class="prompt-hint">👉 点字母听单音，或拖动小火车从左滑到右连读！</p>
+          <p v-else class="prompt-hint">👉 点字母听单音，或拖动小火车连读揭晓插画！</p>
         </div>
 
         <!-- Magnetic phonics tiles + optional Magic E golden arc -->
@@ -321,18 +339,18 @@ onUnmounted(() => {
       </div>
 
       <div class="action-bar">
-        <button type="button" class="pill-btn pill-btn--teal" @click="runAutoBlend(true)">
+        <button type="button" class="pill-btn pill-btn--teal action-btn" @click="runAutoBlend(true)">
           🐢 慢速拆读
         </button>
-        <button type="button" class="pill-btn pill-btn--coral" @click="runAutoBlend(false)">
-          🔊 连读：{{ current.word.word }}
+        <button type="button" class="pill-btn pill-btn--coral action-btn" @click="runAutoBlend(false)">
+          🔊 连读·{{ current.word.word }}
         </button>
         <button
           type="button"
-          class="pill-btn pill-btn--gold"
+          class="pill-btn pill-btn--gold action-btn"
           @click="nextCard"
         >
-          {{ index + 1 >= problems.length ? '完成本轮 ★' : '下一题 →' }}
+          {{ index + 1 >= problems.length ? '完成 ★' : '下一题 →' }}
         </button>
       </div>
     </template>
@@ -343,15 +361,15 @@ onUnmounted(() => {
 .mode-wrap {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .blend-card {
-  padding: 20px 18px 22px;
+  padding: 16px 16px 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .art-stage {
@@ -360,21 +378,21 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .speaker-fab {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 46px;
-  height: 46px;
+  top: 4px;
+  right: 4px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: linear-gradient(180deg, var(--teal-bright), var(--teal));
   color: #fff;
   border: 2.5px solid #ffffff;
   box-shadow: 0 6px 16px rgba(48, 190, 146, 0.34);
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -387,7 +405,7 @@ onUnmounted(() => {
 
 .prompt-hint {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   font-weight: 600;
   color: var(--muted);
   text-align: center;
@@ -396,35 +414,35 @@ onUnmounted(() => {
 .word-reveal {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
   justify-content: center;
-  padding: 6px 16px;
+  padding: 5px 14px;
   border-radius: 999px;
   background: var(--gold-light);
   border: 1.5px solid #ffe08a;
 }
 
 .word-reveal__en {
-  font-size: 1.45rem;
+  font-size: 1.35rem;
   font-weight: 700;
   color: var(--ink);
 }
 
 .word-reveal__ipa {
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   color: var(--muted);
 }
 
 .word-reveal__zh {
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 700;
   color: #167a5c;
 }
 
 .tiles-zone {
   position: relative;
-  padding-top: 16px;
+  padding-top: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -447,22 +465,22 @@ onUnmounted(() => {
 
 .phonics-note {
   margin: 0;
-  padding: 6px 14px;
+  padding: 5px 13px;
   border-radius: 14px;
   background: var(--purple-light);
   color: var(--purple-lip);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
 }
 
 .rail-box {
   width: 100%;
-  padding: 6px 2px 0;
+  padding: 4px 2px 0;
 }
 
 .rail-track {
   position: relative;
-  height: 54px;
+  height: 52px;
   border-radius: 999px;
   background: #edf6ff;
   border: 2.5px solid #ffffff;
@@ -501,7 +519,7 @@ onUnmounted(() => {
   top: 50%;
   transform: translateY(-50%);
   width: 54px;
-  height: 42px;
+  height: 40px;
   border-radius: 999px;
   background: #ffffff;
   border: 2px solid #cce3f9;
@@ -514,7 +532,7 @@ onUnmounted(() => {
 }
 
 .train-emoji {
-  font-size: 1.75rem;
+  font-size: 1.7rem;
   transform: scaleX(-1);
 }
 
@@ -523,7 +541,7 @@ onUnmounted(() => {
   right: 6px;
   top: 50%;
   transform: translateY(-50%);
-  padding: 6px 12px;
+  padding: 5px 11px;
   border-radius: 999px;
   background: #ffffff;
   border: 1.5px solid #cde5fa;
@@ -531,7 +549,7 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 700;
   color: var(--ink);
   pointer-events: none;
@@ -546,8 +564,30 @@ onUnmounted(() => {
 
 .action-bar {
   display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
   justify-content: center;
+  width: 100%;
+}
+
+.action-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
+  padding: 11px 10px;
+  font-size: 0.92rem;
+  gap: 5px;
+}
+
+@media (max-width: 420px) {
+  .blend-card {
+    padding: 14px 12px 15px;
+    gap: 10px;
+  }
+  .action-btn {
+    padding: 10px 6px;
+    font-size: 0.84rem;
+    gap: 4px;
+  }
 }
 </style>

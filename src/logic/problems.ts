@@ -1,4 +1,9 @@
-import { VOWEL_LETTERS, type VowelLetter } from '../data/phonemes'
+import {
+  SHORT_VOWEL_KEY,
+  VOWEL_LETTERS,
+  type PhonemeKey,
+  type VowelLetter,
+} from '../data/phonemes'
 import {
   MAGIC_PAIRS,
   VOWEL_MINIMAL_SETS,
@@ -16,6 +21,8 @@ export interface SelectionContext {
   focusIds: readonly string[]
   dueIds: readonly string[]
   count: number
+  /** Whether optional extension ('extra') words are included; defaults to true when omitted */
+  includeExtra?: boolean
   rng?: () => number
 }
 
@@ -42,7 +49,9 @@ export function selectRoundWords(
   ctx: SelectionContext,
 ): WordEntry[] {
   const rng = ctx.rng ?? Math.random
-  const pool = candidates.length > 0 ? candidates : WORD_BANK
+  const includeExtra = ctx.includeExtra !== false
+  const fallbackBank = includeExtra ? WORD_BANK : WORD_BANK.filter((w) => w.tier === 'core')
+  const pool = candidates.length > 0 ? candidates : fallbackBank
   const poolById = new Map(pool.map((w) => [w.id, w]))
   const unmastered = pool.filter((w) => !ctx.masteredIds.has(w.id))
   const workingPool = unmastered.length >= Math.min(ctx.count, 3) ? unmastered : pool
@@ -99,7 +108,7 @@ export interface BlendProblem {
 }
 
 export function buildBlendRound(ctx: SelectionContext): BlendProblem[] {
-  const pool = getWordsForStages(ctx.activeStages)
+  const pool = getWordsForStages(ctx.activeStages, ctx.includeExtra !== false)
   return selectRoundWords(pool, ctx).map((word, idx) => ({
     id: `blend-${word.id}-${idx}`,
     word,
@@ -121,9 +130,13 @@ export interface MagicProblem {
 
 export function buildMagicRound(ctx: SelectionContext): MagicProblem[] {
   const rng = ctx.rng ?? Math.random
+  const includeExtra = ctx.includeExtra !== false
+  const tierPairs = includeExtra
+    ? MAGIC_PAIRS
+    : MAGIC_PAIRS.filter((p) => p.cvc.tier === 'core' && p.cvce.tier === 'core')
   const stageSet = new Set(ctx.activeStages)
-  const stageFiltered = MAGIC_PAIRS.filter((p) => stageSet.has(p.stage))
-  const available = stageFiltered.length > 0 ? stageFiltered : MAGIC_PAIRS
+  const stageFiltered = tierPairs.filter((p) => stageSet.has(p.stage))
+  const available = stageFiltered.length > 0 ? stageFiltered : tierPairs
 
   // Prioritize unmastered / due / focus pairs
   const scored = shuffle(available, rng).sort((a, b) => {
@@ -173,8 +186,10 @@ const CONFUSABLE_VOWELS: Record<VowelLetter, readonly VowelLetter[]> = {
 }
 
 export function buildVowelRound(ctx: SelectionContext): VowelProblem[] {
-  const stageWords = getWordsForStages(ctx.activeStages).filter((w) => w.kind === 'cvc')
-  const cvcPool = stageWords.length >= 3 ? stageWords : WORD_BANK.filter((w) => w.kind === 'cvc')
+  const includeExtra = ctx.includeExtra !== false
+  const stageWords = getWordsForStages(ctx.activeStages, includeExtra).filter((w) => w.kind === 'cvc')
+  const fallbackCvc = WORD_BANK.filter((w) => w.kind === 'cvc' && (includeExtra || w.tier === 'core'))
+  const cvcPool = stageWords.length >= 3 ? stageWords : fallbackCvc
 
   // Build map from word id -> minimal pair neighbors
   const neighborMap = new Map<string, WordEntry[]>()
@@ -222,6 +237,8 @@ export interface BuilderTile {
   letter: string
   isVowel: boolean
   isSilentE: boolean
+  /** Exact target-word phoneme for required tiles (e.g. o_long in hope, z in nose), or default sound for distractors */
+  phoneme: PhonemeKey | null
 }
 
 export interface BuildProblem {
@@ -257,7 +274,7 @@ const CONFUSABLE_CONSONANTS: Record<string, readonly string[]> = {
 
 export function buildTileBuildRound(ctx: SelectionContext): BuildProblem[] {
   const rng = ctx.rng ?? Math.random
-  const pool = getWordsForStages(ctx.activeStages)
+  const pool = getWordsForStages(ctx.activeStages, ctx.includeExtra !== false)
   return selectRoundWords(pool, ctx).map((word, idx) => {
     const slots = [...word.word.toLowerCase()]
     const tray: BuilderTile[] = slots.map((ch, sIdx) => ({
@@ -265,16 +282,18 @@ export function buildTileBuildRound(ctx: SelectionContext): BuildProblem[] {
       letter: ch,
       isVowel: 'aeiou'.includes(ch) && !(word.kind === 'cvce' && sIdx === 3),
       isSilentE: word.kind === 'cvce' && sIdx === 3,
+      phoneme: word.tiles[sIdx]?.phoneme ?? null,
     }))
 
     // Add 2 smart distractors (1 confusable vowel + 1 confusable consonant)
     const used = new Set(slots)
-    const vowelDist = CONFUSABLE_VOWELS[word.vowel].find((v) => !used.has(v)) ?? 'e'
+    const vowelDist: VowelLetter = CONFUSABLE_VOWELS[word.vowel].find((v) => !used.has(v)) ?? 'e'
     tray.push({
       id: `dist-v-${idx}-${vowelDist}`,
       letter: vowelDist,
       isVowel: true,
       isSilentE: false,
+      phoneme: SHORT_VOWEL_KEY[vowelDist],
     })
     used.add(vowelDist)
 
@@ -295,6 +314,7 @@ export function buildTileBuildRound(ctx: SelectionContext): BuildProblem[] {
       letter: consDist,
       isVowel: false,
       isSilentE: false,
+      phoneme: consDist as PhonemeKey,
     })
 
     // For CVC words that have a Magic E pair when Magic E stages are active, occasionally add decoy silent 'e'
@@ -309,6 +329,7 @@ export function buildTileBuildRound(ctx: SelectionContext): BuildProblem[] {
         letter: 'e',
         isVowel: false,
         isSilentE: true,
+        phoneme: null,
       })
     }
 
@@ -346,8 +367,10 @@ export type FamilyProblem = FamilyWheelProblem | FamilySortProblem
 
 export function buildFamilyRound(ctx: SelectionContext): FamilyProblem[] {
   const rng = ctx.rng ?? Math.random
-  const stagePool = getWordsForStages(ctx.activeStages)
-  const pool = stagePool.length >= 6 ? stagePool : WORD_BANK
+  const includeExtra = ctx.includeExtra !== false
+  const stagePool = getWordsForStages(ctx.activeStages, includeExtra)
+  const fallbackPool = includeExtra ? WORD_BANK : WORD_BANK.filter((w) => w.tier === 'core')
+  const pool = stagePool.length >= 6 ? stagePool : fallbackPool
 
   // Group words by rime where at least 2 words exist
   const byRime = new Map<string, WordEntry[]>()
@@ -423,7 +446,7 @@ export interface ReadProblem {
 }
 
 export function buildReadRound(ctx: SelectionContext): ReadProblem[] {
-  const pool = getWordsForStages(ctx.activeStages)
+  const pool = getWordsForStages(ctx.activeStages, ctx.includeExtra !== false)
   return selectRoundWords(pool, ctx).map((word, idx) => ({
     id: `read-${word.id}-${idx}`,
     word,

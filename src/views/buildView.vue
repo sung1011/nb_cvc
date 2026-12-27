@@ -4,7 +4,6 @@ import LetterTile from '../components/letterTile.vue'
 import ProgressBeads from '../components/progressBeads.vue'
 import RoundComplete from '../components/roundComplete.vue'
 import WordPicture from '../components/wordPicture.vue'
-import { SHORT_VOWEL_KEY, type PhonemeKey, type VowelLetter } from '../data/phonemes'
 import { STAGES, type WordEntry } from '../data/wordBank'
 import { buildTileBuildRound, type BuildProblem, type BuilderTile } from '../logic/problems'
 import {
@@ -55,6 +54,7 @@ function startNewRound() {
     focusIds: props.session.state.focusIds,
     dueIds: props.session.dueWordIds.value,
     count: props.session.state.roundSize,
+    includeExtra: props.session.state.includeExtraWords,
   })
   index.value = 0
   totalMisses.value = 0
@@ -79,17 +79,12 @@ function setupCard() {
   }, 240)
 }
 
-function playLetterSound(letter: string, isSilentE: boolean) {
-  if (isSilentE) {
+function playWrongTileSound(tile: BuilderTile) {
+  if (tile.isSilentE || tile.phoneme === null) {
     playMagicZap()
     return
   }
-  const lower = letter.toLowerCase()
-  if ('aeiou'.includes(lower)) {
-    void playPhoneme(SHORT_VOWEL_KEY[lower as VowelLetter])
-  } else {
-    void playPhoneme(lower as PhonemeKey)
-  }
+  void playPhoneme(tile.phoneme)
 }
 
 function tapTrayTile(tile: BuilderTile) {
@@ -124,7 +119,7 @@ function tapTrayTile(tile: BuilderTile) {
     totalMisses.value += 1
     playSoftNudge()
     props.session.recordOutcome(cur.word.id, false, 'build')
-    playLetterSound(tile.letter, tile.isSilentE)
+    playWrongTileSound(tile)
     window.setTimeout(() => {
       if (wrongTileId.value === tile.id) wrongTileId.value = ''
     }, 520)
@@ -158,7 +153,11 @@ function isHintedTile(tile: BuilderTile): boolean {
 }
 
 watch(
-  () => [props.session.state.activeStages.join(','), props.session.state.roundSize],
+  () => [
+    props.session.state.activeStages.join(','),
+    props.session.state.roundSize,
+    props.session.state.includeExtraWords,
+  ],
   startNewRound,
   { immediate: true },
 )
@@ -276,22 +275,22 @@ onUnmounted(() => {
 .mode-wrap {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .build-card {
-  padding: 20px 16px 24px;
+  padding: 16px 14px 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .build-head {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .listen-row {

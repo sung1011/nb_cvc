@@ -34,6 +34,17 @@ const wrongChoice = ref<'' | 'cvc' | 'cvce'>('')
 const missesThisRound = ref(0)
 const activeTileIdx = ref(-1)
 
+// Real pointer drag-and-drop state for dragging Magic 'e' into the glowing slot
+const dropSlotEl = ref<HTMLElement | null>(null)
+const draggingE = ref(false)
+const hoveringDrop = ref(false)
+const dragX = ref(0)
+const dragY = ref(0)
+let dragPointerId: number | null = null
+let dragStartX = 0
+let dragStartY = 0
+let suppressNextClick = false
+
 let cancelSeq: (() => void) | null = null
 
 const current = computed(() => problems.value[index.value] ?? null)
@@ -68,6 +79,7 @@ function startNewRound() {
     focusIds: props.session.state.focusIds,
     dueIds: props.session.dueWordIds.value,
     count: props.session.state.roundSize,
+    includeExtra: props.session.state.includeExtraWords,
   })
   index.value = 0
   missesThisRound.value = 0
@@ -75,9 +87,16 @@ function startNewRound() {
   setupCard()
 }
 
+function resetDragState() {
+  draggingE.value = false
+  hoveringDrop.value = false
+  dragPointerId = null
+}
+
 function setupCard() {
   cancelSeq?.()
   cancelSpeech()
+  resetDragState()
   solved.value = false
   castDone.value = false
   wrongChoice.value = ''
@@ -92,10 +111,80 @@ function setupCard() {
   }, 260)
 }
 
+function isPointNearDropSlot(clientX: number, clientY: number): boolean {
+  const el = dropSlotEl.value
+  if (!el) return false
+  const rect = el.getBoundingClientRect()
+  const pad = 38
+  return (
+    clientX >= rect.left - pad &&
+    clientX <= rect.right + pad &&
+    clientY >= rect.top - pad &&
+    clientY <= rect.bottom + pad
+  )
+}
+
+function onMagicPointerDown(ev: PointerEvent) {
+  const cur = current.value
+  if (!cur || cur.promptMode !== 'cast' || castDone.value) return
+  warmSoundEffects()
+  dragPointerId = ev.pointerId
+  dragStartX = ev.clientX
+  dragStartY = ev.clientY
+  dragX.value = ev.clientX
+  dragY.value = ev.clientY
+  draggingE.value = false
+  hoveringDrop.value = false
+  ;(ev.currentTarget as HTMLElement | null)?.setPointerCapture?.(ev.pointerId)
+}
+
+function onMagicPointerMove(ev: PointerEvent) {
+  if (dragPointerId !== ev.pointerId || castDone.value) return
+  const dx = ev.clientX - dragStartX
+  const dy = ev.clientY - dragStartY
+  if (!draggingE.value && Math.hypot(dx, dy) >= 10) {
+    draggingE.value = true
+    playTileTap(3)
+  }
+  if (draggingE.value) {
+    dragX.value = ev.clientX
+    dragY.value = ev.clientY
+    hoveringDrop.value = isPointNearDropSlot(ev.clientX, ev.clientY)
+  }
+}
+
+function onMagicPointerUp(ev: PointerEvent) {
+  if (dragPointerId !== ev.pointerId) return
+  const wasDragging = draggingE.value
+  const droppedInSlot = wasDragging && isPointNearDropSlot(ev.clientX, ev.clientY)
+  resetDragState()
+  if (wasDragging) {
+    // Suppress the synthetic click that follows pointerup after a real drag gesture
+    suppressNextClick = true
+    window.setTimeout(() => {
+      suppressNextClick = false
+    }, 80)
+    if (droppedInSlot) {
+      castMagicE()
+    } else {
+      playSoftNudge()
+    }
+  }
+}
+
+function onWandClick() {
+  if (suppressNextClick) {
+    suppressNextClick = false
+    return
+  }
+  castMagicE()
+}
+
 function castMagicE() {
   warmSoundEffects()
   const cur = current.value
   if (!cur || cur.promptMode !== 'cast' || castDone.value) return
+  resetDragState()
   castDone.value = true
   solved.value = true
   activeCompare.value = 'cvce'
@@ -203,12 +292,17 @@ function nextCard() {
 }
 
 watch(
-  () => [props.session.state.activeStages.join(','), props.session.state.roundSize],
+  () => [
+    props.session.state.activeStages.join(','),
+    props.session.state.roundSize,
+    props.session.state.includeExtraWords,
+  ],
   startNewRound,
   { immediate: true },
 )
 
 onUnmounted(() => {
+  resetDragState()
   cancelSeq?.()
   cancelSpeech()
 })
@@ -307,13 +401,18 @@ onUnmounted(() => {
               <!-- Pulsing empty 4th magic slot waiting for Silent E -->
               <button
                 v-if="!castDone"
+                ref="dropSlotEl"
                 type="button"
                 class="magic-drop-slot"
+                :class="{
+                  'magic-drop-slot--dragging': draggingE,
+                  'magic-drop-slot--hot': hoveringDrop,
+                }"
                 aria-label="在此放入魔法 e"
                 @click="castMagicE"
               >
-                <span>+ e</span>
-                <span class="magic-drop-slot__sub">魔法位</span>
+                <span>{{ hoveringDrop ? '✨ e' : '+ e' }}</span>
+                <span class="magic-drop-slot__sub">{{ hoveringDrop ? '松手施法' : '拖入魔法位' }}</span>
               </button>
             </div>
           </div>
@@ -339,12 +438,33 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <!-- Before cast: big glowing Magic E wand button! -->
+        <!-- Before cast: big glowing draggable/clickable Magic E wand button! -->
         <div v-if="!castDone" class="cast-tray">
-          <button type="button" class="magic-wand-cta" @click="castMagicE">
+          <button
+            type="button"
+            class="magic-wand-cta"
+            :class="{ 'magic-wand-cta--dragging': draggingE }"
+            @pointerdown="onMagicPointerDown"
+            @pointermove="onMagicPointerMove"
+            @pointerup="onMagicPointerUp"
+            @pointercancel="onMagicPointerUp"
+            @click="onWandClick"
+          >
             <span class="magic-wand-cta__tile">e</span>
-            <span class="magic-wand-cta__text">🪄 施放魔法 e！（{{ current.pair.cvc.word }} → {{ current.pair.cvce.word }}）</span>
+            <span class="magic-wand-cta__text">🪄 拖入或点击施放魔法 e（{{ current.pair.cvc.word }} → {{ current.pair.cvce.word }}）</span>
           </button>
+        </div>
+
+        <!-- Floating Magic E orb while dragging -->
+        <div
+          v-if="draggingE"
+          class="magic-drag-ghost"
+          :class="{ 'magic-drag-ghost--hot': hoveringDrop }"
+          :style="{ left: `${dragX}px`, top: `${dragY}px` }"
+          aria-hidden="true"
+        >
+          <span class="magic-drag-ghost__spark">🪄</span>
+          <span class="magic-drag-ghost__letter">e</span>
         </div>
 
         <!-- After cast: side-by-side live compare cards (hop vs hope) + Next -->
@@ -413,9 +533,10 @@ onUnmounted(() => {
               @click="solved ? switchCompare(side) : chooseListenSide(side)"
             >
               <WordPicture
-                v-if="session.state.showPictures || solved"
+                v-if="solved && session.state.showPictures"
                 :word-id="side === 'cvc' ? current.pair.cvc.id : current.pair.cvce.id"
                 size="sm"
+                class="anim-confetti"
               />
               <div class="mini-tiles">
                 <LetterTile
@@ -449,15 +570,15 @@ onUnmounted(() => {
 .mode-wrap {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .magic-card {
-  padding: 20px 16px 22px;
+  padding: 16px 14px 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .magic-scene {
@@ -466,7 +587,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .before-inset {
@@ -494,7 +615,7 @@ onUnmounted(() => {
 
 .magic-prompt {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   color: var(--ink);
   text-align: center;
 }
@@ -523,7 +644,7 @@ onUnmounted(() => {
 
 .tiles-stage {
   position: relative;
-  padding-top: 24px;
+  padding-top: 20px;
 }
 
 .zap-arc {
@@ -560,22 +681,43 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  font-size: 1.35rem;
+  font-size: 1.3rem;
   font-weight: 700;
   box-shadow: 0 4px 12px rgba(125, 92, 230, 0.12);
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.magic-drop-slot--dragging {
+  border-color: var(--purple);
+  background: #efe9ff;
+  box-shadow: 0 0 0 4px rgba(125, 92, 230, 0.18);
+}
+
+.magic-drop-slot--hot {
+  transform: scale(1.1);
+  border-color: var(--gold);
+  background: var(--gold-light);
+  color: var(--purple-lip);
+  box-shadow:
+    0 0 0 5px rgba(255, 201, 56, 0.42),
+    0 10px 24px rgba(125, 92, 230, 0.25);
 }
 
 .magic-drop-slot__sub {
-  font-size: 0.7rem;
+  font-size: 0.66rem;
 }
 
 .phonics-note {
   margin: 0;
-  padding: 6px 14px;
+  padding: 5px 13px;
   border-radius: 14px;
   background: var(--purple-light);
   color: var(--purple-lip);
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 600;
 }
 
@@ -584,8 +726,8 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  width: min(320px, 100%);
-  padding: 8px 14px;
+  width: min(310px, 100%);
+  padding: 7px 14px;
   border-radius: 999px;
   background: #f2f8ff;
   border: 1.5px solid #dcebfa;
@@ -595,21 +737,21 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 1.05rem;
+  font-size: 1.02rem;
 }
 
 .audio-pill__ipa {
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
 }
 
 .audio-pill__slow {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   background: var(--teal-light);
   border: 1.5px solid #a0e8d0;
-  font-size: 1.15rem;
+  font-size: 1.1rem;
 }
 
 .cast-tray {
@@ -620,8 +762,8 @@ onUnmounted(() => {
 .magic-wand-cta {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 22px 10px 12px;
+  gap: 10px;
+  padding: 9px 18px 9px 10px;
   border-radius: 999px;
   background: linear-gradient(180deg, var(--purple-bright), var(--purple));
   color: #fff;
@@ -629,9 +771,13 @@ onUnmounted(() => {
   box-shadow:
     0 4px 0 var(--purple-lip),
     0 10px 22px rgba(125, 92, 230, 0.3);
-  font-size: 1rem;
+  font-size: 0.94rem;
   font-weight: 700;
-  transition: transform 0.12s ease;
+  touch-action: none;
+  cursor: grab;
+  transition:
+    transform 0.12s ease,
+    opacity 0.15s ease;
 }
 
 .magic-wand-cta:active {
@@ -639,34 +785,80 @@ onUnmounted(() => {
   box-shadow: 0 1px 0 var(--purple-lip);
 }
 
+.magic-wand-cta--dragging {
+  opacity: 0.45;
+  cursor: grabbing;
+}
+
 .magic-wand-cta__tile {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.22);
   border: 2px dashed #ffdf6d;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.45rem;
+  font-size: 1.4rem;
+  flex-shrink: 0;
+}
+
+.magic-drag-ghost {
+  position: fixed;
+  z-index: 80;
+  transform: translate(-50%, -85%);
+  width: 72px;
+  height: 76px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, var(--purple-bright), var(--purple));
+  color: #ffffff;
+  border: 2.5px solid #ffdf6d;
+  box-shadow:
+    0 14px 30px rgba(125, 92, 230, 0.45),
+    0 0 22px rgba(255, 201, 56, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: transform 0.1s ease;
+}
+
+.magic-drag-ghost--hot {
+  transform: translate(-50%, -85%) scale(1.12);
+  box-shadow:
+    0 16px 34px rgba(125, 92, 230, 0.52),
+    0 0 28px rgba(255, 201, 56, 0.8);
+}
+
+.magic-drag-ghost__spark {
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.magic-drag-ghost__letter {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 2.2rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .after-cast {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .compare-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
 }
 
 .compare-btn {
-  padding: 12px 14px;
+  padding: 10px 12px;
   border-radius: 20px;
   background: #ffffff;
   color: var(--ink);
@@ -701,12 +893,12 @@ onUnmounted(() => {
 }
 
 .compare-btn__word {
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   font-weight: 700;
 }
 
 .compare-btn__zh {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--muted);
 }
 
@@ -716,7 +908,7 @@ onUnmounted(() => {
 
 .listen-title {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   font-weight: 700;
 }
 
@@ -736,7 +928,7 @@ onUnmounted(() => {
 .choice-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
 }
 

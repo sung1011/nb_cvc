@@ -54,6 +54,7 @@ watch(
     <div v-if="veiled" class="word-pic__veil">
       <span class="word-pic__veil-icon">☁️</span>
       <span class="word-pic__veil-text">拼出来揭晓！</span>
+      <span class="word-pic__veil-sub">点图偷看</span>
     </div>
   </div>
 </template>
@@ -64,27 +65,35 @@ watch(
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fffdf9;
+  background: transparent;
   border-radius: 24px;
   overflow: hidden;
-  border: 1.5px solid #dfecf8;
-  box-shadow: 0 6px 18px rgba(45, 118, 196, 0.07);
+  border: 1.5px solid transparent;
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.word-pic--veiled {
+  background: #edf6ff;
+  border-color: #d6e7f7;
+  box-shadow: 0 6px 18px rgba(45, 118, 196, 0.08);
 }
 
 .word-pic--sm {
-  width: 72px;
-  height: 72px;
+  width: 68px;
+  height: 68px;
   border-radius: 16px;
 }
 
 .word-pic--md {
-  width: 148px;
-  height: 148px;
+  width: 132px;
+  height: 132px;
 }
 
 .word-pic--lg {
-  width: min(204px, 50vw);
-  height: min(204px, 50vw);
+  width: min(176px, 44vw);
+  height: min(176px, 44vw);
 }
 
 .word-pic--click {
@@ -96,14 +105,15 @@ watch(
   height: 100%;
   object-fit: contain;
   display: block;
+  filter: drop-shadow(0 6px 12px rgba(45, 118, 196, 0.1));
   transition:
     filter 0.3s ease,
     transform 0.3s ease;
 }
 
 .word-pic--veiled .word-pic__img {
-  filter: blur(16px) opacity(0.35);
-  transform: scale(0.92);
+  filter: blur(18px) opacity(0.28);
+  transform: scale(0.9);
 }
 
 .word-pic__veil {
@@ -113,19 +123,26 @@ watch(
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.78), rgba(226, 242, 254, 0.94));
+  gap: 4px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.72), rgba(224, 241, 254, 0.92));
   color: var(--ink);
   font-weight: 700;
 }
 
 .word-pic__veil-icon {
-  font-size: 2rem;
+  font-size: 2.1rem;
+  line-height: 1;
 }
 
 .word-pic__veil-text {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+
+.word-pic__veil-sub {
+  font-size: 0.72rem;
   color: var(--muted);
+  font-weight: 600;
 }
 
 .word-pic__fallback {
