@@ -12,6 +12,7 @@ import { PLAY_MODES, type PlayKind } from './logic/playKind'
 import { loadRestClock, saveRestClock, tickRestClock } from './logic/restReminder'
 import { playTileTap, warmSoundEffects } from './logic/soundEffects'
 import { cancelSpeech } from './logic/speechEngine'
+import { parseUrlTarget, syncBrowserUrl, type UrlTarget } from './logic/urlRoute'
 import { createAppSession } from './session/appSession'
 import AtlasView from './views/atlasView.vue'
 import BlendView from './views/blendView.vue'
@@ -24,6 +25,25 @@ import VowelView from './views/vowelView.vue'
 
 const session = createAppSession()
 const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.0'
+
+// If opened via a shared deep link (e.g. ?mode=magic or ?mode=atlas), land directly on that mode
+function applyInitialUrlTarget() {
+  if (typeof window === 'undefined') return
+  const fromUrl = parseUrlTarget(window.location.search, window.location.hash)
+  if (fromUrl) {
+    if (fromUrl.screen === 'atlas') {
+      session.screen.current = 'atlas'
+    } else {
+      session.state.activeMode = fromUrl.mode
+      session.screen.current = 'play'
+    }
+    syncBrowserUrl(fromUrl, 'replace')
+  } else {
+    syncBrowserUrl({ screen: 'play', mode: session.state.activeMode }, 'replace')
+  }
+}
+
+applyInitialUrlTarget()
 
 const newerVersion = ref('')
 const showRestBreak = ref(false)
@@ -53,18 +73,39 @@ const activeComponent = computed(() => {
   }
 })
 
-function selectMode(mode: PlayKind) {
+function selectMode(mode: PlayKind, historyMethod: 'push' | 'replace' = 'push') {
   warmSoundEffects()
   cancelSpeech()
   playTileTap(PLAY_MODES.findIndex((m) => m.id === mode))
   session.state.activeMode = mode
   session.screen.current = 'play'
+  syncBrowserUrl({ screen: 'play', mode }, historyMethod)
 }
 
-function openAtlas() {
+function openAtlas(historyMethod: 'push' | 'replace' = 'push') {
   warmSoundEffects()
   cancelSpeech()
   session.screen.current = 'atlas'
+  syncBrowserUrl({ screen: 'atlas' }, historyMethod)
+}
+
+function backToPlay() {
+  cancelSpeech()
+  session.screen.current = 'play'
+  syncBrowserUrl({ screen: 'play', mode: session.state.activeMode }, 'push')
+}
+
+function onPopState() {
+  const fromUrl = parseUrlTarget(window.location.search, window.location.hash)
+  const target: UrlTarget = fromUrl ?? { screen: 'play', mode: session.state.activeMode }
+  cancelSpeech()
+  if (target.screen === 'atlas') {
+    session.screen.current = 'atlas'
+  } else {
+    session.state.activeMode = target.mode
+    session.screen.current = 'play'
+  }
+  syncBrowserUrl(target, 'replace')
 }
 
 function startSettingsHold() {
@@ -105,6 +146,9 @@ function finishRestBreak() {
 }
 
 onMounted(async () => {
+  window.addEventListener('popstate', onPopState)
+  window.addEventListener('hashchange', onPopState)
+
   // Check remote versions.json for newer release
   const list = await fetchVersions()
   const latest = list[0]?.version
@@ -134,6 +178,8 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  window.removeEventListener('popstate', onPopState)
+  window.removeEventListener('hashchange', onPopState)
   if (holdTimer) window.clearInterval(holdTimer)
   if (holdTipTimer) window.clearTimeout(holdTipTimer)
   if (restInterval) window.clearInterval(restInterval)
@@ -176,7 +222,7 @@ onUnmounted(() => {
           :class="{ 'icon-btn--lit': session.screen.current === 'atlas' }"
           aria-label="词墙与勋章"
           title="词墙与勋章"
-          @click="openAtlas"
+          @click="openAtlas()"
         >
           ⭐
         </button>
@@ -217,22 +263,22 @@ onUnmounted(() => {
     <!-- Main Container -->
     <main class="main-stage">
       <template v-if="session.screen.current === 'play'">
-        <DailyQuestBar :quest="session.state.dailyQuest" @jump="selectMode" />
+        <DailyQuestBar :quest="session.state.dailyQuest" @jump="selectMode($event)" />
         <KeepAlive>
-          <component :is="activeComponent" :session="session" @open-atlas="openAtlas" />
+          <component :is="activeComponent" :session="session" @open-atlas="openAtlas()" />
         </KeepAlive>
       </template>
 
       <AtlasView
         v-else-if="session.screen.current === 'atlas'"
         :session="session"
-        @back="session.screen.current = 'play'"
+        @back="backToPlay"
       />
 
       <SettingsView
         v-else
         :session="session"
-        @back="session.screen.current = 'play'"
+        @back="backToPlay"
       />
     </main>
 

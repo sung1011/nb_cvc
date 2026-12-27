@@ -54,5 +54,10 @@ export async function clearNbCvcCacheAndReload(): Promise<void> {
     /* ignore */
   }
   const base = import.meta.env.BASE_URL || '/nb_cvc/'
-  window.location.replace(`${base}?v=${Date.now()}`)
+  const currentParams = new URLSearchParams(window.location.search)
+  const mode = currentParams.get('mode')
+  const nextParams = new URLSearchParams()
+  if (mode) nextParams.set('mode', mode)
+  nextParams.set('v', String(Date.now()))
+  window.location.replace(`${base}?${nextParams.toString()}`)
 }

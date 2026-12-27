@@ -4,6 +4,16 @@
 
 线上体验（GitHub Pages）：https://sung1011.github.io/nb_cvc/
 
+### 玩法直达链接（发给对方直接进入对应玩法）
+
+- 🚂 拼读滑轨：`https://sung1011.github.io/nb_cvc/?mode=blend`
+- 🪄 魔法 E 工坊：`https://sung1011.github.io/nb_cvc/?mode=magic`
+- 👂 元音小耳朵：`https://sung1011.github.io/nb_cvc/?mode=vowel`
+- 🧩 磁贴拼拼乐：`https://sung1011.github.io/nb_cvc/?mode=build`
+- 🎡 音族摩天轮：`https://sung1011.github.io/nb_cvc/?mode=family`
+- 🃏 自己读一读：`https://sung1011.github.io/nb_cvc/?mode=read`
+- ⭐ 词墙与勋章：`https://sung1011.github.io/nb_cvc/?mode=atlas`
+
 ## 核心亮点
 
 - **暖色水粉绘本 × 三色磁贴编码**：辅音（青绿）、短元音（珊瑚橙 + `˘` 微笑弧标）、长元音（紫金发光 + `¯` 长音横线）、Silent E（虚线星光巫师帽 `e`），随孩子熟练度可在家长设置里一键撤除辅助。

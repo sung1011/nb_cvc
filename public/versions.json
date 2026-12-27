@@ -1,5 +1,11 @@
 [
   {
+    "id": "v0.1.1",
+    "version": "0.1.1",
+    "date": "2026-12-27",
+    "summary": "新增玩法直达链接：地址栏实时同步当前玩法（?mode=blend / magic / vowel / build / family / read / atlas），支持浏览器前进/后退与离线直开，把链接发给对方即可直达指定玩法。"
+  },
+  {
     "id": "v0.1.0",
     "version": "0.1.0",
     "date": "2026-12-26",

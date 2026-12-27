@@ -84,11 +84,13 @@ self.addEventListener('fetch', (event) => {
         try {
           const res = await fetch(req)
           if (res && res.ok && res.status === 200) {
-            cache.put(req, res.clone()).catch(() => {})
+            cache.put(SCOPE_PREFIX, res.clone()).catch(() => {})
           }
           return res
         } catch {
-          const cached = (await cache.match(req)) || (await cache.match(SCOPE_PREFIX))
+          const cached =
+            (await cache.match(req, { ignoreSearch: true })) ||
+            (await cache.match(SCOPE_PREFIX))
           if (cached) return cached
           return new Response('Offline', { status: 503 })
         }
