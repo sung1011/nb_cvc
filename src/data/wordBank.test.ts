@@ -1,0 +1,86 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { ALL_PHONEME_KEYS, PHONEMES } from './phonemes'
+import { MAGIC_PAIRS, STAGES, WORD_BANK, WORD_BY_ID } from './wordBank'
+
+const ROOT = path.resolve(__dirname, '../..')
+
+describe('wordBank & media asset integrity', () => {
+  it('contains 153 unique valid CVC/CVCe words across 7 stages', () => {
+    expect(WORD_BANK.length).toBe(153)
+    const ids = new Set(WORD_BANK.map((w) => w.id))
+    expect(ids.size).toBe(WORD_BANK.length)
+
+    for (const s of STAGES) {
+      const stageWords = WORD_BANK.filter((w) => w.stage === s.id)
+      expect(stageWords.length).toBeGreaterThanOrEqual(16)
+    }
+  })
+
+  it('has 32 symmetric CVC <-> CVCe Magic E pairs including hop <-> hope', () => {
+    expect(MAGIC_PAIRS.length).toBe(32)
+    const hopHope = MAGIC_PAIRS.find((p) => p.cvc.id === 'hop' && p.cvce.id === 'hope')
+    expect(hopHope).toBeDefined()
+
+    for (const pair of MAGIC_PAIRS) {
+      expect(pair.cvc.kind).toBe('cvc')
+      expect(pair.cvce.kind).toBe('cvce')
+      expect(pair.cvc.magicPairId).toBe(pair.cvce.id)
+      expect(pair.cvce.magicPairId).toBe(pair.cvc.id)
+      expect(pair.cvce.id).toBe(`${pair.cvc.id}e`)
+    }
+  })
+
+  it('maps every tile phoneme to a valid entry in PHONEMES', () => {
+    for (const w of WORD_BANK) {
+      expect(w.tiles.length).toBe(w.kind === 'cvc' ? 3 : 4)
+      for (const tile of w.tiles) {
+        if (tile.role === 'silent-e') {
+          expect(tile.phoneme).toBeNull()
+        } else {
+          expect(tile.phoneme).not.toBeNull()
+          expect(PHONEMES[tile.phoneme!]).toBeDefined()
+        }
+      }
+    }
+    // Check voiced s in nose/rose and soft g in huge
+    expect(WORD_BY_ID.nose?.tiles[2]?.phoneme).toBe('z')
+    expect(WORD_BY_ID.rose?.tiles[2]?.phoneme).toBe('z')
+    expect(WORD_BY_ID.huge?.tiles[2]?.phoneme).toBe('g_soft')
+  })
+
+  it('has all 153 gouache WebP illustrations, 8 badges, 153 word MP3s, and 31 phoneme MP3s on disk', () => {
+    for (const w of WORD_BANK) {
+      const art = path.join(ROOT, 'public/art/words', `${w.id}.webp`)
+      const aud = path.join(ROOT, 'public/audio/words', `${w.id}.mp3`)
+      expect(fs.existsSync(art), `missing art: ${w.id}.webp`).toBe(true)
+      expect(fs.statSync(art).size).toBeGreaterThan(500)
+      expect(fs.existsSync(aud), `missing word audio: ${w.id}.mp3`).toBe(true)
+      expect(fs.statSync(aud).size).toBeGreaterThan(500)
+    }
+
+    for (const key of ALL_PHONEME_KEYS) {
+      const pFile = path.join(ROOT, 'public/audio/phonemes', `${key}.mp3`)
+      expect(fs.existsSync(pFile), `missing phoneme audio: ${key}.mp3`).toBe(true)
+      expect(fs.statSync(pFile).size).toBeGreaterThan(500)
+    }
+
+    for (const s of STAGES) {
+      const badge = path.join(ROOT, 'public', s.badgeArt)
+      expect(fs.existsSync(badge), `missing badge: ${s.badgeArt}`).toBe(true)
+    }
+    expect(fs.existsSync(path.join(ROOT, 'public/art/badges/master.webp'))).toBe(true)
+  })
+
+  it('keeps package.json, manifest.webmanifest, and versions.json aligned to /nb_cvc/', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
+    const versions = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/versions.json'), 'utf8'))
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(ROOT, 'public/manifest.webmanifest'), 'utf8'),
+    )
+    expect(versions[0].version).toBe(pkg.version)
+    expect(manifest.start_url).toBe('/nb_cvc/')
+    expect(manifest.scope).toBe('/nb_cvc/')
+  })
+})

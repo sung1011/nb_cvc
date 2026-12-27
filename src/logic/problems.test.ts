@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest'
+import {
+  buildBlendRound,
+  buildFamilyRound,
+  buildMagicRound,
+  buildReadRound,
+  buildTileBuildRound,
+  buildVowelRound,
+} from './problems'
+
+function makeRng(seed = 42) {
+  let s = seed
+  return () => {
+    s = (s * 1664525 + 1013904223) % 4294967296
+    return s / 4294967296
+  }
+}
+
+describe('all 6 phonics play mode generators', () => {
+  it('buildBlendRound respects active stages, focus words, and round size', () => {
+    const round = buildBlendRound({
+      activeStages: [1],
+      masteredIds: new Set(),
+      focusIds: ['cat', 'cap'],
+      dueIds: ['hat'],
+      count: 5,
+      rng: makeRng(1),
+    })
+    expect(round).toHaveLength(5)
+    expect(round.every((p) => p.word.stage === 1)).toBe(true)
+    const ids = round.map((p) => p.word.id)
+    expect(new Set(ids).size).toBe(5)
+    expect(ids).toContain('hat')
+  })
+
+  it('buildMagicRound alternates cast/listen and gracefully falls back when only short stages active', () => {
+    const round = buildMagicRound({
+      activeStages: [1, 2],
+      masteredIds: new Set(),
+      focusIds: ['hope'],
+      dueIds: [],
+      count: 6,
+      rng: makeRng(2),
+    })
+    expect(round).toHaveLength(6)
+    expect(round[0]?.promptMode).toBe('cast')
+    expect(round[1]?.promptMode).toBe('listen')
+    expect(round.some((p) => p.pair.cvce.id === 'hope')).toBe(true)
+  })
+
+  it('buildVowelRound always includes target vowel and canonical ordering', () => {
+    const round = buildVowelRound({
+      activeStages: [1, 2, 3, 4, 5],
+      masteredIds: new Set(),
+      focusIds: [],
+      dueIds: [],
+      count: 10,
+      rng: makeRng(3),
+    })
+    expect(round).toHaveLength(10)
+    for (const p of round) {
+      expect(p.word.kind).toBe('cvc')
+      expect(p.choices).toContain(p.word.vowel)
+      expect(p.choices.length).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('buildTileBuildRound includes all required slots plus phonics distractors', () => {
+    const round = buildTileBuildRound({
+      activeStages: [6, 7],
+      masteredIds: new Set(),
+      focusIds: [],
+      dueIds: [],
+      count: 5,
+      rng: makeRng(4),
+    })
+    expect(round).toHaveLength(5)
+    for (const p of round) {
+      expect(p.slots.length).toBe(4)
+      expect(p.tray.length).toBeGreaterThan(p.slots.length)
+      for (const ch of p.slots) {
+        expect(p.tray.some((t) => t.letter === ch)).toBe(true)
+      }
+    }
+  })
+
+  it('buildFamilyRound creates both wheel and two-house sort problems', () => {
+    const round = buildFamilyRound({
+      activeStages: [1, 2, 3, 6, 7],
+      masteredIds: new Set(),
+      focusIds: [],
+      dueIds: [],
+      count: 5,
+      rng: makeRng(5),
+    })
+    expect(round).toHaveLength(5)
+    expect(round.some((p) => p.kind === 'wheel')).toBe(true)
+    expect(round.some((p) => p.kind === 'sort')).toBe(true)
+    for (const p of round) {
+      if (p.kind === 'wheel') {
+        expect(p.familyWords[p.startIndex]?.id).not.toBe(p.target.id)
+      } else {
+        expect(p.bubbles.length).toBe(4)
+      }
+    }
+  })
+
+  it('buildReadRound produces unique decode flashcards', () => {
+    const round = buildReadRound({
+      activeStages: [1, 2, 3, 4, 5, 6, 7],
+      masteredIds: new Set(),
+      focusIds: [],
+      dueIds: [],
+      count: 10,
+      rng: makeRng(6),
+    })
+    expect(round).toHaveLength(10)
+    expect(new Set(round.map((p) => p.word.id)).size).toBe(10)
+  })
+})
