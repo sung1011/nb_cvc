@@ -260,7 +260,7 @@ onUnmounted(() => {
 
 .tiles-row {
   display: flex;
-  gap: 10px;
+  gap: 6px;
   justify-content: center;
   padding-top: 8px;
 }

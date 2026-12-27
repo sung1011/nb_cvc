@@ -287,7 +287,7 @@ onUnmounted(cancelSpeech)
 
 .tiles-row {
   display: flex;
-  gap: 12px;
+  gap: 6px;
   justify-content: center;
 }
 
@@ -304,12 +304,12 @@ onUnmounted(cancelSpeech)
   flex: 1 1 0;
   max-width: 64px;
   min-width: 48px;
-  height: 68px;
-  border-radius: 16px;
-  background: linear-gradient(180deg, #f58869, var(--coral));
-  color: #fff;
-  border: 2.5px solid var(--outline);
-  box-shadow: 0 5px 0 var(--coral-lip);
+  height: 66px;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #fffdf9, #faf0e4);
+  color: var(--ink);
+  border: 2px solid rgba(168, 92, 66, 0.6);
+  box-shadow: 0 4px 0 #dec2ac;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -320,14 +320,16 @@ onUnmounted(cancelSpeech)
 
 .vowel-choice:active {
   transform: translateY(3px);
-  box-shadow: 0 2px 0 var(--coral-lip);
+  box-shadow: 0 1px 0 #dec2ac;
 }
 
 .vowel-choice--hint {
+  border-color: var(--gold-lip);
+  background: var(--gold-light);
   box-shadow:
-    0 5px 0 var(--coral-lip),
-    0 0 0 5px rgba(244, 183, 64, 0.7);
-  transform: scale(1.08);
+    0 4px 0 var(--gold-lip),
+    0 0 0 4px rgba(244, 183, 64, 0.45);
+  transform: scale(1.06);
 }
 
 .vowel-choice__letter {
@@ -338,7 +340,7 @@ onUnmounted(cancelSpeech)
 
 .vowel-choice__ipa {
   font-size: 0.72rem;
-  opacity: 0.92;
+  color: var(--muted);
 }
 
 .minimal-box {

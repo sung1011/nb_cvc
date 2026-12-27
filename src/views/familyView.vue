@@ -413,7 +413,7 @@ onUnmounted(cancelSpeech)
 .wheel-machine {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 8px;
 }
 
 .onset-wheel {
@@ -428,56 +428,55 @@ onUnmounted(cancelSpeech)
   height: 30px;
   border-radius: 10px;
   background: var(--paper-warm);
-  border: 2px solid var(--outline);
+  border: 2px solid rgba(43, 60, 56, 0.45);
   font-size: 0.9rem;
   font-weight: 700;
 }
 
 .onset-window {
-  width: 78px;
-  height: 82px;
-  border-radius: 18px;
-  background: linear-gradient(180deg, #35b2a6, var(--teal));
-  color: #fff;
-  border: 3px solid var(--outline);
-  box-shadow: 0 5px 0 var(--teal-lip);
+  width: 74px;
+  height: 80px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fffefb, #f5eee0);
+  color: var(--ink);
+  border: 2.5px solid rgba(43, 60, 56, 0.72);
+  box-shadow: 0 4px 0 #d4c4a8;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: 'Fredoka', sans-serif;
-  font-size: 2.9rem;
+  font-size: 2.85rem;
   font-weight: 700;
 }
 
 .plus-sign {
-  font-size: 1.6rem;
+  font-size: 1.2rem;
   font-weight: 700;
-  color: var(--muted);
+  color: rgba(90, 110, 105, 0.45);
 }
 
 .rime-block {
-  min-width: 118px;
-  height: 82px;
+  min-width: 112px;
+  height: 80px;
   padding: 0 18px;
-  border-radius: 18px;
-  background: linear-gradient(180deg, #f58869, var(--coral));
-  color: #fff;
-  border: 3px solid var(--outline);
-  box-shadow: 0 5px 0 var(--coral-lip);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fffdf9, #faf0e4);
+  color: var(--ink);
+  border: 2.5px solid rgba(168, 92, 66, 0.58);
+  box-shadow: 0 4px 0 #dec2ac;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: 'Fredoka', sans-serif;
-  font-size: 2.8rem;
+  font-size: 2.85rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
 }
 
 .rime-block--magic {
-  background: linear-gradient(180deg, var(--purple-bright), var(--purple));
-  box-shadow:
-    0 5px 0 var(--purple-lip),
-    0 0 16px rgba(244, 183, 64, 0.5);
+  background: linear-gradient(180deg, #fefdff, #f3eef9);
+  border-color: rgba(122, 92, 174, 0.62);
+  box-shadow: 0 4px 0 #cbc0df;
 }
 
 .onset-chips {
@@ -492,17 +491,17 @@ onUnmounted(cancelSpeech)
   height: 44px;
   border-radius: 12px;
   background: var(--paper-warm);
-  border: 2px solid var(--outline);
+  border: 2px solid rgba(43, 60, 56, 0.45);
   font-family: 'Fredoka', sans-serif;
   font-size: 1.35rem;
   font-weight: 700;
 }
 
 .onset-chip--active {
-  background: var(--teal-light);
-  border-color: var(--teal);
-  color: var(--teal-lip);
-  transform: scale(1.08);
+  background: var(--gold-light);
+  border-color: var(--gold-lip);
+  color: var(--ink);
+  transform: scale(1.06);
 }
 
 .family-showcase {
@@ -579,7 +578,7 @@ onUnmounted(cancelSpeech)
   min-height: 138px;
   padding: 14px 10px;
   border-radius: 22px;
-  border: 2.5px solid var(--outline);
+  border: 2px solid var(--outline);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -587,13 +586,15 @@ onUnmounted(cancelSpeech)
 }
 
 .rime-house--left {
-  background: var(--teal-light);
-  box-shadow: 0 5px 0 var(--teal-lip);
+  background: #f8f5ec;
+  border-color: rgba(43, 60, 56, 0.55);
+  box-shadow: 0 4px 0 #d4c4a8;
 }
 
 .rime-house--right {
-  background: var(--purple-light);
-  box-shadow: 0 5px 0 var(--purple-lip);
+  background: #f8f3fb;
+  border-color: rgba(122, 92, 174, 0.55);
+  box-shadow: 0 4px 0 #cbc0df;
 }
 
 .house-roof {

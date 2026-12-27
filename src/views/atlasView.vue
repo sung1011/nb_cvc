@@ -94,6 +94,7 @@ function playPairDemo(pair: MagicPair) {
 
 function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']): string {
   void letter
+  if (!props.session.state.showColorCode) return 'ch-cons'
   if (role === 'v-short') return 'ch-short'
   if (role === 'v-long') return 'ch-long'
   if (role === 'silent-e') return 'ch-silent'
@@ -687,19 +688,23 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 }
 
 .ch-cons {
-  color: var(--teal);
+  color: var(--ink);
 }
 
 .ch-short {
-  color: var(--coral);
+  color: var(--ink);
+  border-bottom: 2.5px solid rgba(208, 106, 72, 0.55);
+  padding-bottom: 1px;
 }
 
 .ch-long {
-  color: var(--purple);
+  color: var(--ink);
+  border-bottom: 2.5px solid rgba(130, 94, 188, 0.55);
+  padding-bottom: 1px;
 }
 
 .ch-silent {
-  color: #a981eb;
+  color: #8c879b;
 }
 
 .words-grid {

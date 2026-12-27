@@ -161,7 +161,7 @@ onMounted(async () => {
       </div>
 
       <label class="toggle-row">
-        <span>🎨 三色拼读编码与长短音标（˘ / ¯）</span>
+        <span>🎨 轻柔元音提示与长短音标（˘ / ¯）</span>
         <input v-model="session.state.showColorCode" type="checkbox" />
       </label>
       <label class="toggle-row">

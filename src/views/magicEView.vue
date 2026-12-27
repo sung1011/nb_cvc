@@ -546,24 +546,24 @@ onUnmounted(() => {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  gap: 10px;
+  gap: 6px;
 }
 
 .magic-drop-slot {
-  width: 72px;
-  height: 78px;
-  border-radius: 18px;
-  border: 3px dashed var(--purple);
-  background: linear-gradient(180deg, rgba(241, 232, 255, 0.92), rgba(230, 212, 255, 0.72));
-  color: var(--purple-lip);
+  width: 68px;
+  height: 76px;
+  border-radius: 16px;
+  border: 2px dashed rgba(125, 82, 196, 0.58);
+  background: linear-gradient(180deg, rgba(250, 246, 255, 0.94), rgba(242, 234, 252, 0.85));
+  color: #6b4fa1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  font-size: 1.4rem;
+  font-size: 1.35rem;
   font-weight: 700;
-  animation: magicPulse 1.5s ease-in-out infinite;
+  box-shadow: 0 3px 0 #d8d0e4;
 }
 
 .magic-drop-slot__sub {
@@ -624,12 +624,10 @@ onUnmounted(() => {
   gap: 12px;
   padding: 10px 22px 10px 12px;
   border-radius: 999px;
-  background: linear-gradient(180deg, var(--purple-bright), var(--purple));
+  background: linear-gradient(180deg, #9170c9, #7755b3);
   color: #fff;
   border: 2.5px solid var(--outline);
-  box-shadow:
-    0 5px 0 var(--purple-lip),
-    0 0 18px rgba(152, 108, 224, 0.4);
+  box-shadow: 0 4px 0 var(--purple-lip);
   font-size: 1rem;
   font-weight: 700;
   transition: transform 0.12s ease;
@@ -637,19 +635,19 @@ onUnmounted(() => {
 
 .magic-wand-cta:active {
   transform: translateY(3px);
-  box-shadow: 0 2px 0 var(--purple-lip);
+  box-shadow: 0 1px 0 var(--purple-lip);
 }
 
 .magic-wand-cta__tile {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
   background: rgba(255, 255, 255, 0.22);
   border: 2px dashed #ffda75;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.5rem;
+  font-size: 1.45rem;
 }
 
 .after-cast {
@@ -670,8 +668,9 @@ onUnmounted(() => {
   padding: 12px 14px;
   border-radius: 18px;
   background: var(--paper);
-  border: 2.5px solid var(--outline);
-  box-shadow: 0 4px 0 #d5c3a1;
+  color: var(--ink);
+  border: 2px solid rgba(43, 60, 56, 0.32);
+  box-shadow: 0 3px 0 #d5c3a1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -684,22 +683,22 @@ onUnmounted(() => {
 }
 
 .compare-btn--active-cvc {
-  background: var(--coral-light);
-  border-color: var(--coral);
-  box-shadow: 0 4px 0 var(--coral-lip);
+  background: #fdf4ea;
+  border-color: rgba(196, 106, 74, 0.72);
+  box-shadow: 0 3px 0 #debba2;
 }
 
 .compare-btn--active-cvce {
-  background: linear-gradient(180deg, var(--purple-bright), var(--purple));
-  color: #fff;
-  border-color: #3c226b;
+  background: #f5effb;
+  color: var(--ink);
+  border-color: rgba(125, 82, 196, 0.75);
   box-shadow:
-    0 4px 0 var(--purple-lip),
-    0 0 16px rgba(244, 183, 64, 0.45);
+    0 3px 0 #c7b8df,
+    0 0 10px rgba(244, 183, 64, 0.35);
 }
 
 .compare-btn--active-cvce .compare-btn__zh {
-  color: #fff5d6;
+  color: #694d9e;
 }
 
 .compare-btn__word {

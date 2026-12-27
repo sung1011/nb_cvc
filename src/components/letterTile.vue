@@ -58,36 +58,36 @@ const visualClass = computed(() => {
       :disabled="!interactive && role === 'empty'"
       @click="interactive && emit('tap')"
     >
-      <!-- Tiny golden-purple wizard hat perched on Magic E! -->
+      <!-- Tiny storybook wizard hat perched lightly on Magic E -->
       <svg
-        v-if="role === 'silent-e'"
+        v-if="colorCoded && role === 'silent-e'"
         class="wizard-hat"
         viewBox="0 0 40 30"
         aria-hidden="true"
       >
         <path
           d="M4 25 Q20 20 36 25 Q20 29 4 25 Z"
-          fill="#f4b740"
+          fill="#f4c762"
           stroke="#2b3c38"
           stroke-width="2"
         />
         <path
           d="M10 23 L22 3 L30 23 Z"
-          fill="#7d52c4"
+          fill="#9274c4"
           stroke="#2b3c38"
           stroke-width="2"
           stroke-linejoin="round"
         />
-        <path d="M12 20 Q20 18 28 20" stroke="#f4b740" stroke-width="3" fill="none" />
-        <circle cx="21" cy="11" r="1.8" fill="#ffcb5c" />
+        <path d="M12 20 Q20 18 28 20" stroke="#f4c762" stroke-width="2.6" fill="none" />
+        <circle cx="21" cy="11" r="1.7" fill="#ffe08a" />
       </svg>
 
-      <!-- Long vowel macron bar above letter -->
+      <!-- Subtle long-vowel macron bar above letter -->
       <span v-if="colorCoded && role === 'v-long'" class="macron-bar" aria-hidden="true" />
 
       <span class="tile__letter">{{ letter }}</span>
 
-      <!-- Short vowel friendly smile breve below letter -->
+      <!-- Subtle short-vowel smile breve below letter -->
       <svg
         v-if="colorCoded && role === 'v-short'"
         class="breve-smile"
@@ -95,17 +95,16 @@ const visualClass = computed(() => {
         aria-hidden="true"
       >
         <path
-          d="M4 2 Q14 10 24 2"
+          d="M4 2 Q14 9.5 24 2"
           fill="none"
-          stroke="rgba(255,255,255,0.92)"
-          stroke-width="3"
+          stroke="rgba(208, 102, 68, 0.78)"
+          stroke-width="2.6"
           stroke-linecap="round"
         />
       </svg>
 
-      <!-- Magic sparkles on long vowel or silent-e -->
-      <span v-if="colorCoded && (role === 'v-long' || role === 'silent-e')" class="sparkle s1">✦</span>
-      <span v-if="colorCoded && (role === 'v-long' || role === 'silent-e')" class="sparkle s2">✧</span>
+      <!-- Gentle golden sparkle only when actively illuminated by Magic E -->
+      <span v-if="colorCoded && zapped && role === 'v-long'" class="sparkle s1">✦</span>
     </button>
 
     <span v-if="showIpa && ipa" class="tile__ipa" :class="{ 'tile__ipa--silent': role === 'silent-e' }">
@@ -127,169 +126,164 @@ const visualClass = computed(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 18px;
-  border: 2.5px solid var(--outline);
+  border-radius: 16px;
+  border: 2px solid var(--outline);
   font-family: 'Fredoka', 'Nunito', sans-serif;
   font-weight: 700;
   line-height: 1;
   transition:
     transform 0.14s cubic-bezier(0.22, 1.3, 0.36, 1),
     box-shadow 0.14s ease,
-    background 0.25s ease;
+    background 0.25s ease,
+    border-color 0.25s ease;
 }
 
 .tile--sm {
-  width: 48px;
-  height: 52px;
-  font-size: 1.6rem;
-  border-radius: 13px;
+  width: 44px;
+  height: 50px;
+  font-size: 1.55rem;
+  border-radius: 12px;
 }
 
 .tile--md {
-  width: 60px;
-  height: 66px;
+  width: 58px;
+  height: 64px;
   font-size: 2.15rem;
-  border-radius: 16px;
+  border-radius: 15px;
 }
 
 .tile--lg {
-  width: 72px;
-  height: 78px;
+  width: 68px;
+  height: 76px;
   font-size: 2.6rem;
-  border-radius: 18px;
+  border-radius: 16px;
 }
 
 .tile:not(.tile--static):active {
   transform: translateY(3px) scale(0.97);
 }
 
-.tile--c {
-  background: linear-gradient(180deg, #35b2a6 0%, var(--teal) 100%);
-  color: #fff;
-  box-shadow: 0 5px 0 var(--teal-lip);
+/* Unified natural dark-ink-on-warm-ivory paper tiles so every word reads like a real book */
+.tile--c,
+.tile--plain {
+  background: linear-gradient(180deg, #fffefb 0%, #f7efe0 100%);
+  color: var(--ink);
+  border-color: rgba(43, 60, 56, 0.72);
+  box-shadow: 0 4px 0 #d4c4a8;
 }
 
 .tile--v-short {
-  background: linear-gradient(180deg, #f58869 0%, var(--coral) 100%);
-  color: #fff;
-  box-shadow: 0 5px 0 var(--coral-lip);
+  background: linear-gradient(180deg, #fffdf9 0%, #faf0e4 100%);
+  color: var(--ink);
+  border-color: rgba(168, 92, 66, 0.62);
+  box-shadow: 0 4px 0 #dec2ac;
 }
 
 .tile--v-long {
-  background: linear-gradient(180deg, #a87cf0 0%, var(--purple) 100%);
-  color: #fff;
-  border-color: #3c226b;
-  box-shadow:
-    0 5px 0 var(--purple-lip),
-    0 0 18px rgba(244, 183, 64, 0.65);
+  background: linear-gradient(180deg, #fefdff 0%, #f3eef9 100%);
+  color: var(--ink);
+  border-color: rgba(122, 92, 174, 0.65);
+  box-shadow: 0 4px 0 #cbc0df;
 }
 
 .tile--silent-e {
-  background: linear-gradient(180deg, rgba(186, 148, 245, 0.92), rgba(140, 96, 214, 0.88));
-  color: #fff;
-  border: 2.5px dashed #ffcb5c;
-  box-shadow:
-    0 5px 0 var(--purple-lip),
-    0 0 16px rgba(152, 108, 224, 0.45);
-}
-
-.tile--plain {
-  background: linear-gradient(180deg, #fffdf8, #f3e6cc);
-  color: var(--ink);
-  box-shadow: 0 5px 0 #c9b58f;
+  background: linear-gradient(180deg, rgba(255, 253, 248, 0.92), rgba(246, 241, 252, 0.88));
+  color: #8b859a;
+  border: 2px dashed rgba(125, 92, 180, 0.48);
+  box-shadow: 0 3px 0 #d8d0e4;
 }
 
 .tile--plain-silent {
-  background: linear-gradient(180deg, #faf5ff, #ede2fa);
-  color: var(--purple);
-  border: 2.5px dashed var(--purple);
-  box-shadow: 0 4px 0 #b89ce0;
+  background: linear-gradient(180deg, #fffefb, #f7efe0);
+  color: var(--ink);
+  border-color: rgba(43, 60, 56, 0.72);
+  box-shadow: 0 4px 0 #d4c4a8;
 }
 
 .tile--empty {
-  background: rgba(244, 235, 218, 0.65);
+  background: rgba(244, 235, 218, 0.62);
   color: var(--muted);
-  border: 2.5px dashed rgba(43, 60, 56, 0.35);
-  box-shadow: inset 0 3px 6px rgba(35, 51, 47, 0.08);
+  border: 2px dashed rgba(43, 60, 56, 0.32);
+  box-shadow: inset 0 2px 5px rgba(35, 51, 47, 0.07);
 }
 
 .tile--active {
-  transform: translateY(-7px) scale(1.09);
-  filter: brightness(1.06);
+  transform: translateY(-6px) scale(1.06);
+  border-color: var(--teal);
+  box-shadow:
+    0 6px 0 #c5d9d4,
+    0 0 0 3px rgba(29, 138, 127, 0.22);
 }
 
 .tile--empty.tile--active {
   transform: none;
-  filter: none;
   border-color: var(--gold-lip);
   background: var(--gold-light);
-  box-shadow: 0 0 0 3px rgba(244, 183, 64, 0.38);
+  box-shadow: 0 0 0 3px rgba(244, 183, 64, 0.36);
 }
 
 .tile--zapped {
-  animation: magicPulse 1.1s ease-in-out infinite;
-  transform: translateY(-4px) scale(1.06);
+  border-color: rgba(125, 82, 196, 0.8);
+  box-shadow:
+    0 4px 0 #c4b5df,
+    0 0 14px rgba(244, 183, 64, 0.55);
+  transform: translateY(-3px) scale(1.03);
 }
 
 .tile__letter {
-  text-shadow: 0 1.5px 0 rgba(35, 51, 47, 0.22);
-}
-
-.tile--plain .tile__letter,
-.tile--empty .tile__letter {
   text-shadow: none;
 }
 
 .macron-bar {
   position: absolute;
   top: 9px;
-  width: 24px;
-  height: 4px;
+  width: 22px;
+  height: 3.5px;
   border-radius: 99px;
-  background: #ffda75;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  background: rgba(130, 94, 188, 0.78);
 }
 
 .tile--sm .macron-bar {
   top: 6px;
-  width: 16px;
-  height: 3px;
+  width: 15px;
+  height: 2.5px;
 }
 
 .breve-smile {
   position: absolute;
   bottom: 7px;
-  width: 26px;
-  height: 9px;
+  width: 24px;
+  height: 8px;
 }
 
 .tile--sm .breve-smile {
   bottom: 4px;
-  width: 18px;
-  height: 7px;
+  width: 16px;
+  height: 6px;
 }
 
 .wizard-hat {
   position: absolute;
-  top: -17px;
-  right: -10px;
-  width: 34px;
-  height: 26px;
-  transform: rotate(12deg);
+  top: -15px;
+  right: -8px;
+  width: 28px;
+  height: 22px;
+  transform: rotate(10deg);
   pointer-events: none;
-  filter: drop-shadow(0 2px 3px rgba(35, 51, 47, 0.22));
+  opacity: 0.92;
+  filter: drop-shadow(0 1.5px 2px rgba(35, 51, 47, 0.16));
 }
 
 .tile--sm .wizard-hat {
-  top: -12px;
-  right: -7px;
-  width: 24px;
-  height: 18px;
+  top: -10px;
+  right: -5px;
+  width: 20px;
+  height: 15px;
 }
 
 .sparkle {
   position: absolute;
-  color: #ffe382;
+  color: #e2a428;
   font-size: 0.72rem;
   pointer-events: none;
   animation: floatSparkle 1.8s ease-in-out infinite;
@@ -297,32 +291,26 @@ const visualClass = computed(() => {
 
 .sparkle.s1 {
   top: 5px;
-  left: 6px;
-}
-
-.sparkle.s2 {
-  bottom: 6px;
   right: 6px;
-  animation-delay: 0.7s;
 }
 
 .tile__ipa {
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 600;
   color: var(--muted);
   letter-spacing: 0.02em;
 }
 
 .tile__ipa--silent {
-  color: var(--purple);
-  font-size: 0.76rem;
+  color: #8b859a;
+  font-size: 0.74rem;
 }
 
 @media (max-width: 390px) {
   .tile--lg {
-    width: 64px;
+    width: 62px;
     height: 70px;
-    font-size: 2.3rem;
+    font-size: 2.35rem;
   }
 }
 </style>

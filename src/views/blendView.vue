@@ -442,7 +442,7 @@ onUnmounted(() => {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  gap: 12px;
+  gap: 6px;
 }
 
 .phonics-note {
