@@ -1,5 +1,5 @@
 /* 一起拼（/nb_cvc/）同域隔离离线缓存 Service Worker */
-const STATIC_CACHE = 'nbCvc-static-v1'
+const STATIC_CACHE = 'nbCvc-static-v2'
 const MEDIA_CACHE = 'nbCvc-media-v1'
 const SCOPE_PREFIX = '/nb_cvc/'
 

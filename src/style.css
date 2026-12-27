@@ -1,39 +1,49 @@
 :root {
-  --sand: #f4ebda;
-  --sand-deep: #e6d8bc;
-  --paper: #fffdf8;
-  --paper-warm: #fbf4e4;
-  --cream: #f7edd6;
-  --ink: #23332f;
-  --muted: #5a6e69;
-  --outline: #2b3c38;
-  --outline-soft: rgba(43, 60, 56, 0.16);
+  /* Nordic Sky Play Palette (Airy Sky Blue + Snow White + Mint + Cobalt + Butter Yellow) */
+  --sky-top: #d6ecfe;
+  --sky-mid: #e6f4ff;
+  --sky-bottom: #f3f9ff;
 
-  --teal: #1d8a7f;
-  --teal-bright: #2ea69a;
-  --teal-light: #e2f4f1;
-  --teal-lip: #115851;
+  --sand: #e6f4ff;
+  --sand-deep: #cde4f9;
+  --paper: #ffffff;
+  --paper-warm: #f2f8ff;
+  --cream: #e8f3fe;
 
-  --coral: #e2684b;
-  --coral-bright: #f07b5d;
-  --coral-light: #fdece6;
-  --coral-lip: #9d3820;
+  --ink: #1c2a3a;
+  --muted: #627a94;
+  --outline: #c5dcf0;
+  --outline-soft: rgba(43, 114, 196, 0.14);
 
-  --gold: #f4b740;
-  --gold-bright: #ffcb5c;
-  --gold-light: #fff6d9;
-  --gold-dark: #945d0e;
-  --gold-lip: #b57514;
+  /* Mint Green (Slow / Success / Positive) */
+  --teal: #30be92;
+  --teal-bright: #48d6aa;
+  --teal-light: #e5faf2;
+  --teal-lip: #1d9671;
 
-  --purple: #7d52c4;
-  --purple-bright: #986ce0;
-  --purple-light: #f1e8ff;
-  --purple-lip: #52308d;
+  /* Cobalt Sky Blue (Primary Action / Blend) */
+  --coral: #287be8;
+  --coral-bright: #4596ff;
+  --coral-light: #e8f2ff;
+  --coral-lip: #185ab8;
 
+  /* Butter Yellow (Progress / Next / Warm Vowel Glow) */
+  --gold: #ffc938;
+  --gold-bright: #ffdd66;
+  --gold-light: #fff8de;
+  --gold-dark: #9e6b05;
+  --gold-lip: #dda112;
+
+  /* Sky Violet (Magic E Accent) */
+  --purple: #7d5ce6;
+  --purple-bright: #9b7df7;
+  --purple-light: #f1edff;
+  --purple-lip: #5a3bc0;
+
+  /* Soft Airy Floating Card Shadow (no heavy cartoon outline!) */
   --book-stack:
-    0 4px 0 #efe3ca,
-    0 7px 0 var(--outline),
-    0 18px 38px rgba(35, 51, 47, 0.13);
+    0 20px 44px rgba(45, 118, 196, 0.12),
+    0 4px 12px rgba(45, 118, 196, 0.06);
 
   color: var(--ink);
   font-family:
@@ -42,7 +52,7 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  background: var(--sand);
+  background: var(--sky-mid);
 }
 
 *,
@@ -61,10 +71,10 @@ body,
 body {
   min-height: 100dvh;
   background:
-    radial-gradient(920px 440px at 8% -4%, rgba(29, 138, 127, 0.14), transparent 62%),
-    radial-gradient(780px 420px at 94% 8%, rgba(244, 183, 64, 0.16), transparent 58%),
-    radial-gradient(700px 420px at 84% 102%, rgba(125, 82, 196, 0.12), transparent 60%),
-    linear-gradient(180deg, #f8f0e1 0%, var(--sand) 52%, #efe3cc 100%);
+    radial-gradient(640px 320px at 10% 8%, rgba(255, 255, 255, 0.85), transparent 62%),
+    radial-gradient(520px 280px at 90% 14%, rgba(255, 255, 255, 0.78), transparent 60%),
+    radial-gradient(680px 340px at 84% 92%, rgba(190, 226, 255, 0.52), transparent 64%),
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 52%, var(--sky-bottom) 100%);
   overflow-x: hidden;
   -webkit-user-select: none;
   user-select: none;
@@ -96,11 +106,11 @@ button:disabled {
   cursor: not-allowed;
 }
 
-/* ==================== Shared Storybook Surfaces ==================== */
+/* ==================== Airy Snow-White Pillowy Surfaces ==================== */
 .story-card {
   background: var(--paper);
-  border: 2.5px solid var(--outline);
-  border-radius: 26px;
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  border-radius: 30px;
   box-shadow: var(--book-stack);
   position: relative;
 }
@@ -110,9 +120,9 @@ button:disabled {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 11px 20px;
+  padding: 12px 22px;
   border-radius: 999px;
-  border: 2.5px solid var(--outline);
+  border: none;
   font-weight: 700;
   font-size: 1rem;
   line-height: 1.1;
@@ -129,7 +139,9 @@ button:disabled {
 .pill-btn--teal {
   background: linear-gradient(180deg, var(--teal-bright), var(--teal));
   color: #fff;
-  box-shadow: 0 4px 0 var(--teal-lip);
+  box-shadow:
+    0 4px 0 var(--teal-lip),
+    0 8px 18px rgba(48, 190, 146, 0.28);
 }
 
 .pill-btn--teal:active:not(:disabled) {
@@ -139,7 +151,9 @@ button:disabled {
 .pill-btn--coral {
   background: linear-gradient(180deg, var(--coral-bright), var(--coral));
   color: #fff;
-  box-shadow: 0 4px 0 var(--coral-lip);
+  box-shadow:
+    0 4px 0 var(--coral-lip),
+    0 8px 18px rgba(40, 123, 232, 0.28);
 }
 
 .pill-btn--coral:active:not(:disabled) {
@@ -149,7 +163,9 @@ button:disabled {
 .pill-btn--purple {
   background: linear-gradient(180deg, var(--purple-bright), var(--purple));
   color: #fff;
-  box-shadow: 0 4px 0 var(--purple-lip);
+  box-shadow:
+    0 4px 0 var(--purple-lip),
+    0 8px 18px rgba(125, 92, 230, 0.28);
 }
 
 .pill-btn--purple:active:not(:disabled) {
@@ -159,7 +175,9 @@ button:disabled {
 .pill-btn--gold {
   background: linear-gradient(180deg, var(--gold-bright), var(--gold));
   color: var(--ink);
-  box-shadow: 0 4px 0 var(--gold-lip);
+  box-shadow:
+    0 4px 0 var(--gold-lip),
+    0 8px 18px rgba(255, 201, 56, 0.3);
 }
 
 .pill-btn--gold:active:not(:disabled) {
@@ -167,19 +185,21 @@ button:disabled {
 }
 
 .pill-btn--cream {
-  background: var(--paper-warm);
+  background: #ffffff;
   color: var(--ink);
-  box-shadow: 0 3px 0 #d5c3a1;
+  border: 1.5px solid #d6e6f5;
+  box-shadow:
+    0 3px 0 #d6e6f5,
+    0 6px 14px rgba(45, 118, 196, 0.08);
 }
 
 .pill-btn--cream:active:not(:disabled) {
-  box-shadow: 0 1px 0 #d5c3a1;
+  box-shadow: 0 1px 0 #d6e6f5;
 }
 
 .pill-btn--sm {
-  padding: 7px 14px;
-  font-size: 0.9rem;
-  border-width: 2px;
+  padding: 8px 15px;
+  font-size: 0.88rem;
 }
 
 /* ==================== Shared Animations ==================== */
@@ -188,7 +208,7 @@ button:disabled {
     transform: scale(1);
   }
   45% {
-    transform: scale(1.13) translateY(-6px);
+    transform: scale(1.1) translateY(-5px);
   }
   100% {
     transform: scale(1);
@@ -212,13 +232,13 @@ button:disabled {
   0%,
   100% {
     box-shadow:
-      0 5px 0 var(--purple-lip),
-      0 0 16px rgba(244, 183, 64, 0.55);
+      0 4px 0 #c9d9f0,
+      0 0 16px rgba(125, 92, 230, 0.32);
   }
   50% {
     box-shadow:
-      0 5px 0 var(--purple-lip),
-      0 0 28px rgba(244, 183, 64, 0.95);
+      0 4px 0 #c9d9f0,
+      0 0 26px rgba(255, 201, 56, 0.65);
   }
 }
 
@@ -226,10 +246,10 @@ button:disabled {
   0%,
   100% {
     transform: translateY(0) scale(1);
-    opacity: 0.9;
+    opacity: 0.88;
   }
   50% {
-    transform: translateY(-4px) scale(1.18);
+    transform: translateY(-4px) scale(1.16);
     opacity: 1;
   }
 }
@@ -250,11 +270,11 @@ button:disabled {
 
 @keyframes confettiPop {
   0% {
-    transform: scale(0.7);
+    transform: scale(0.78);
     opacity: 0;
   }
   60% {
-    transform: scale(1.06);
+    transform: scale(1.04);
     opacity: 1;
   }
   100% {
@@ -272,5 +292,5 @@ button:disabled {
 }
 
 .anim-confetti {
-  animation: confettiPop 0.36s cubic-bezier(0.22, 1.25, 0.36, 1);
+  animation: confettiPop 0.34s cubic-bezier(0.22, 1.25, 0.36, 1);
 }

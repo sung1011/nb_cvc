@@ -74,13 +74,12 @@ onMounted(() => {
 }
 
 .star {
-  color: #e4d7bd;
-  text-shadow: 0 2px 0 rgba(43, 60, 56, 0.2);
+  color: #dbe8f5;
 }
 
 .star--lit {
   color: var(--gold);
-  text-shadow: 0 3px 0 var(--gold-lip);
+  text-shadow: 0 3px 10px rgba(255, 201, 56, 0.45);
 }
 
 .complete-title {
@@ -108,9 +107,9 @@ onMounted(() => {
   align-items: center;
   gap: 3px;
   padding: 8px;
-  border-radius: 16px;
-  background: var(--paper-warm);
-  border: 2px solid rgba(43, 60, 56, 0.18);
+  border-radius: 18px;
+  background: #f5faff;
+  border: 1.5px solid #dcebfa;
   transition: transform 0.12s ease;
 }
 

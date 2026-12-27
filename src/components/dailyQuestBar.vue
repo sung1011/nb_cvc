@@ -41,10 +41,11 @@ const emit = defineEmits<{
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 11px;
+  padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(255, 253, 248, 0.88);
-  border: 1.5px solid rgba(43, 60, 56, 0.2);
+  background: rgba(255, 255, 255, 0.88);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 4px 12px rgba(45, 118, 196, 0.08);
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--ink);
@@ -57,18 +58,20 @@ const emit = defineEmits<{
 
 .quest-pill--done {
   background: var(--teal-light);
-  border-color: var(--teal);
-  color: var(--teal-lip);
+  border-color: #9be5cd;
+  color: #167a5c;
 }
 
 .quest-pill__count {
-  padding: 1px 6px;
+  padding: 1px 7px;
   border-radius: 99px;
-  background: rgba(43, 60, 56, 0.08);
+  background: #edf5fd;
+  color: var(--muted);
   font-size: 0.74rem;
 }
 
 .quest-pill--done .quest-pill__count {
-  background: rgba(29, 138, 127, 0.18);
+  background: rgba(48, 190, 146, 0.18);
+  color: #167a5c;
 }
 </style>

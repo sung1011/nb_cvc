@@ -365,24 +365,24 @@ onUnmounted(() => {
 
 .speaker-fab {
   position: absolute;
-  top: 4px;
-  right: 6px;
+  top: 8px;
+  right: 8px;
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: linear-gradient(180deg, var(--coral-bright), var(--coral));
+  background: linear-gradient(180deg, var(--teal-bright), var(--teal));
   color: #fff;
-  border: 2.5px solid var(--outline);
-  box-shadow: 0 4px 0 var(--coral-lip);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 6px 16px rgba(48, 190, 146, 0.34);
   font-size: 1.25rem;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: transform 0.12s ease;
 }
 
 .speaker-fab:active {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 var(--coral-lip);
+  transform: scale(0.94);
 }
 
 .prompt-hint {
@@ -402,7 +402,7 @@ onUnmounted(() => {
   padding: 6px 16px;
   border-radius: 999px;
   background: var(--gold-light);
-  border: 2px solid var(--gold);
+  border: 1.5px solid #ffe08a;
 }
 
 .word-reveal__en {
@@ -419,7 +419,7 @@ onUnmounted(() => {
 .word-reveal__zh {
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--teal-lip);
+  color: #167a5c;
 }
 
 .tiles-zone {
@@ -442,13 +442,13 @@ onUnmounted(() => {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .phonics-note {
   margin: 0;
-  padding: 5px 12px;
-  border-radius: 12px;
+  padding: 6px 14px;
+  border-radius: 14px;
   background: var(--purple-light);
   color: var(--purple-lip);
   font-size: 0.82rem;
@@ -462,11 +462,13 @@ onUnmounted(() => {
 
 .rail-track {
   position: relative;
-  height: 58px;
-  border-radius: 18px;
-  background: linear-gradient(180deg, #f3e4c5, #e6d1a8);
-  border: 2.5px solid var(--outline);
-  box-shadow: inset 0 3px 6px rgba(43, 60, 56, 0.14);
+  height: 54px;
+  border-radius: 999px;
+  background: #edf6ff;
+  border: 2.5px solid #ffffff;
+  box-shadow:
+    inset 0 2px 6px rgba(45, 118, 196, 0.12),
+    0 6px 18px rgba(45, 118, 196, 0.1);
   touch-action: none;
   cursor: grab;
   overflow: hidden;
@@ -478,21 +480,18 @@ onUnmounted(() => {
 
 .rail-ties {
   position: absolute;
-  inset: 20px 14px 12px;
-  background: repeating-linear-gradient(
-    90deg,
-    #b68952 0 7px,
-    transparent 7px 20px
-  );
-  border-top: 3px solid #7d8f8b;
-  border-bottom: 3px solid #7d8f8b;
-  opacity: 0.85;
+  inset: 50% 18px auto 18px;
+  height: 6px;
+  transform: translateY(-50%);
+  background: radial-gradient(circle, rgba(98, 152, 210, 0.42) 3px, transparent 3.5px);
+  background-size: 28px 6px;
 }
 
 .rail-glow {
   position: absolute;
   inset: 0 auto 0 0;
-  background: linear-gradient(90deg, rgba(29, 138, 127, 0.2), rgba(244, 183, 64, 0.45));
+  border-radius: 999px;
+  background: linear-gradient(90deg, #9ed2ff 0%, #6cb8ff 100%);
   pointer-events: none;
   transition: width 0.08s linear;
 }
@@ -500,13 +499,13 @@ onUnmounted(() => {
 .train-knob {
   position: absolute;
   top: 50%;
-  transform: translateY(-54%);
-  width: 56px;
-  height: 46px;
-  border-radius: 14px;
-  background: var(--paper);
-  border: 2.5px solid var(--outline);
-  box-shadow: 0 3px 0 var(--outline);
+  transform: translateY(-50%);
+  width: 54px;
+  height: 42px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2px solid #cce3f9;
+  box-shadow: 0 4px 12px rgba(45, 118, 196, 0.22);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -515,31 +514,34 @@ onUnmounted(() => {
 }
 
 .train-emoji {
-  font-size: 1.85rem;
+  font-size: 1.75rem;
   transform: scaleX(-1);
 }
 
 .finish-flag {
   position: absolute;
-  right: 8px;
+  right: 6px;
   top: 50%;
   transform: translateY(-50%);
-  padding: 4px 10px;
-  border-radius: 12px;
-  background: rgba(255, 253, 248, 0.92);
-  border: 2px solid var(--outline);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.5px solid #cde5fa;
+  box-shadow: 0 3px 10px rgba(45, 118, 196, 0.12);
   display: inline-flex;
   align-items: center;
   gap: 4px;
   font-size: 0.84rem;
   font-weight: 700;
+  color: var(--ink);
   pointer-events: none;
 }
 
 .finish-flag--hit {
-  background: var(--gold-light);
-  border-color: var(--gold-lip);
-  color: var(--ink);
+  background: linear-gradient(180deg, var(--teal-bright), var(--teal));
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(48, 190, 146, 0.35);
 }
 
 .action-bar {

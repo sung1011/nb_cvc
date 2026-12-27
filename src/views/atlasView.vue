@@ -405,10 +405,11 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 }
 
 .star-counter {
-  padding: 5px 10px;
+  padding: 5px 12px;
   border-radius: 999px;
-  background: var(--gold-light);
-  border: 2px solid var(--gold-lip);
+  background: linear-gradient(180deg, #ffe37a, var(--gold));
+  border: 2px solid #ffffff;
+  box-shadow: 0 4px 12px rgba(221, 161, 18, 0.22);
   font-weight: 700;
   font-size: 0.82rem;
   white-space: nowrap;
@@ -423,10 +424,11 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 
 .ribbon-title {
   align-self: center;
-  padding: 4px 16px;
+  padding: 5px 16px;
   border-radius: 999px;
-  background: var(--paper-warm);
-  border: 2px solid rgba(43, 60, 56, 0.2);
+  background: #edf6ff;
+  border: 1.5px solid #d6e7f7;
+  color: var(--ink);
   font-size: 0.85rem;
   font-weight: 700;
 }
@@ -439,9 +441,9 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 
 .badge-btn {
   padding: 8px 4px;
-  border-radius: 16px;
-  background: var(--paper-warm);
-  border: 2px solid transparent;
+  border-radius: 18px;
+  background: #f4f9ff;
+  border: 1.5px solid transparent;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -454,12 +456,12 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 }
 
 .badge-btn--selected {
-  border-color: var(--teal);
-  background: var(--teal-light);
+  border-color: var(--coral);
+  background: var(--coral-light);
 }
 
 .badge-btn--done {
-  box-shadow: 0 0 12px rgba(244, 183, 64, 0.55);
+  box-shadow: 0 0 14px rgba(255, 201, 56, 0.45);
 }
 
 .badge-btn--locked .badge-img {
@@ -485,7 +487,7 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 }
 
 .stamp-strip {
-  border-top: 1.5px dashed rgba(43, 60, 56, 0.16);
+  border-top: 1.5px dashed #dcebfa;
   padding-top: 10px;
   display: flex;
   flex-direction: column;
@@ -501,7 +503,7 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 }
 
 .streak-pill {
-  padding: 2px 10px;
+  padding: 3px 10px;
   border-radius: 99px;
   background: var(--coral-light);
   color: var(--coral-lip);
@@ -516,8 +518,8 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 .cal-cell {
   padding: 4px 2px;
   border-radius: 10px;
-  background: var(--paper-warm);
-  border: 1.5px solid rgba(43, 60, 56, 0.14);
+  background: #f4f9ff;
+  border: 1.5px solid #e1effb;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -526,7 +528,7 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 
 .cal-cell--lit {
   background: var(--gold-light);
-  border-color: var(--gold-lip);
+  border-color: var(--gold);
   color: var(--gold-dark);
   font-weight: 700;
 }
@@ -544,23 +546,26 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 }
 
 .filter-pill {
-  padding: 7px 13px;
+  padding: 7px 14px;
   border-radius: 999px;
-  background: var(--paper);
-  border: 2px solid rgba(43, 60, 56, 0.25);
+  background: rgba(255, 255, 255, 0.94);
+  border: 1.5px solid #d5e6f7;
+  box-shadow: 0 4px 10px rgba(45, 118, 196, 0.07);
   font-size: 0.84rem;
   font-weight: 700;
 }
 
 .filter-pill--active {
-  background: var(--teal);
+  background: linear-gradient(180deg, var(--coral-bright), var(--coral));
   color: #fff;
-  border-color: var(--outline);
+  border-color: transparent;
+  box-shadow: 0 6px 14px rgba(40, 123, 232, 0.28);
 }
 
 .filter-pill--magic.filter-pill--active {
   background: linear-gradient(180deg, var(--purple-bright), var(--purple));
   color: #fff;
+  box-shadow: 0 6px 14px rgba(125, 92, 230, 0.28);
 }
 
 .search-row {
@@ -570,10 +575,11 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 
 .search-input {
   flex: 1;
-  padding: 10px 14px;
-  border-radius: 14px;
-  border: 2px solid rgba(43, 60, 56, 0.25);
-  background: var(--paper);
+  padding: 10px 15px;
+  border-radius: 16px;
+  border: 1.5px solid #d5e6f7;
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgba(45, 118, 196, 0.06);
   font-size: 0.92rem;
 }
 
@@ -583,8 +589,8 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  padding: 8px 12px;
-  border-radius: 14px;
+  padding: 9px 14px;
+  border-radius: 16px;
   background: var(--teal-light);
   font-size: 0.84rem;
   font-weight: 700;
@@ -596,10 +602,10 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 }
 
 .mini-action {
-  padding: 4px 10px;
+  padding: 5px 11px;
   border-radius: 999px;
-  background: var(--paper);
-  border: 1.5px solid var(--outline);
+  background: #ffffff;
+  border: 1.5px solid #c9e5db;
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -611,8 +617,8 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 }
 
 .pair-card {
-  padding: 12px 10px;
-  border-radius: 20px;
+  padding: 14px 12px;
+  border-radius: 24px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -621,8 +627,8 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 
 .pair-card--zap {
   box-shadow:
-    0 4px 0 var(--purple-lip),
-    0 0 18px rgba(244, 183, 64, 0.7);
+    0 12px 26px rgba(125, 92, 230, 0.22),
+    0 0 0 2px #b8a4f2;
   transform: scale(1.02);
 }
 
@@ -630,7 +636,7 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 6px;
 }
 
 .pair-pic-btn {
@@ -638,10 +644,10 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 }
 
 .pair-zap-btn {
-  padding: 4px 6px;
+  padding: 5px 8px;
   border-radius: 999px;
   background: var(--purple-light);
-  border: 1.5px solid var(--purple);
+  border: 1.5px solid #d5c8f8;
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--purple-lip);
@@ -677,7 +683,7 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  border-top: 1px dashed rgba(43, 60, 56, 0.14);
+  border-top: 1px dashed #dfecf8;
   padding-top: 6px;
 }
 
@@ -693,18 +699,18 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 
 .ch-short {
   color: var(--ink);
-  border-bottom: 2.5px solid rgba(208, 106, 72, 0.55);
+  border-bottom: 2.5px solid #ffd046;
   padding-bottom: 1px;
 }
 
 .ch-long {
   color: var(--ink);
-  border-bottom: 2.5px solid rgba(130, 94, 188, 0.55);
+  border-bottom: 2.5px solid rgba(125, 92, 230, 0.55);
   padding-bottom: 1px;
 }
 
 .ch-silent {
-  color: #8c879b;
+  color: #8c9eb4;
 }
 
 .words-grid {
@@ -714,8 +720,8 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 }
 
 .word-card {
-  padding: 10px 8px 8px;
-  border-radius: 18px;
+  padding: 12px 8px 10px;
+  border-radius: 22px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -732,7 +738,7 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 
 .word-card__spelling {
   font-family: 'Fredoka', sans-serif;
-  font-size: 1.22rem;
+  font-size: 1.24rem;
   font-weight: 700;
 }
 
@@ -753,8 +759,8 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
   justify-content: center;
   gap: 5px;
   width: 100%;
-  border-top: 1px dashed rgba(43, 60, 56, 0.14);
-  padding-top: 5px;
+  border-top: 1px dashed #dfecf8;
+  padding-top: 6px;
 }
 
 .stage-mini {
@@ -770,11 +776,11 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 }
 
 .tool-dot {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  background: var(--paper-warm);
-  border: 1.5px solid rgba(43, 60, 56, 0.18);
+  width: 28px;
+  height: 28px;
+  border-radius: 10px;
+  background: #f2f8ff;
+  border: 1.5px solid #dcebfa;
   font-size: 0.82rem;
   display: inline-flex;
   align-items: center;
@@ -783,12 +789,12 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 
 .tool-dot--on {
   background: var(--coral-light);
-  border-color: var(--coral);
+  border-color: #9ec5f8;
 }
 
 .tool-dot--done {
   background: var(--gold-light);
-  border-color: var(--gold-lip);
+  border-color: var(--gold);
 }
 
 .grad-star {

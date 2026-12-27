@@ -426,21 +426,24 @@ onUnmounted(cancelSpeech)
 .wheel-arrow {
   width: 58px;
   height: 30px;
-  border-radius: 10px;
-  background: var(--paper-warm);
-  border: 2px solid rgba(43, 60, 56, 0.45);
-  font-size: 0.9rem;
+  border-radius: 999px;
+  background: #f2f8ff;
+  border: 1.5px solid #d5e5f5;
+  color: var(--muted);
+  font-size: 0.85rem;
   font-weight: 700;
 }
 
 .onset-window {
   width: 74px;
   height: 80px;
-  border-radius: 16px;
-  background: linear-gradient(180deg, #fffefb, #f5eee0);
+  border-radius: 20px;
+  background: linear-gradient(180deg, #ffffff, #f7fbff);
   color: var(--ink);
-  border: 2.5px solid rgba(43, 60, 56, 0.72);
-  box-shadow: 0 4px 0 #d4c4a8;
+  border: 1.5px solid #d6e5f3;
+  box-shadow:
+    0 4px 0 #d5e4f2,
+    0 8px 18px rgba(45, 118, 196, 0.08);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -452,18 +455,20 @@ onUnmounted(cancelSpeech)
 .plus-sign {
   font-size: 1.2rem;
   font-weight: 700;
-  color: rgba(90, 110, 105, 0.45);
+  color: rgba(98, 122, 148, 0.42);
 }
 
 .rime-block {
   min-width: 112px;
   height: 80px;
   padding: 0 18px;
-  border-radius: 16px;
-  background: linear-gradient(180deg, #fffdf9, #faf0e4);
+  border-radius: 20px;
+  background: linear-gradient(180deg, #ffffff, #fffdf6);
   color: var(--ink);
-  border: 2.5px solid rgba(168, 92, 66, 0.58);
-  box-shadow: 0 4px 0 #dec2ac;
+  border: 1.5px solid #eedb9c;
+  box-shadow:
+    0 4px 0 #e6d7a8,
+    0 0 16px rgba(255, 209, 76, 0.28);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -474,9 +479,11 @@ onUnmounted(cancelSpeech)
 }
 
 .rime-block--magic {
-  background: linear-gradient(180deg, #fefdff, #f3eef9);
-  border-color: rgba(122, 92, 174, 0.62);
-  box-shadow: 0 4px 0 #cbc0df;
+  background: linear-gradient(180deg, #ffffff, #f8f5ff);
+  border-color: #d1c4f5;
+  box-shadow:
+    0 4px 0 #cfc4ee,
+    0 0 16px rgba(125, 92, 230, 0.18);
 }
 
 .onset-chips {
@@ -489,9 +496,10 @@ onUnmounted(cancelSpeech)
 .onset-chip {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
-  background: var(--paper-warm);
-  border: 2px solid rgba(43, 60, 56, 0.45);
+  border-radius: 14px;
+  background: #f2f8ff;
+  border: 1.5px solid #d5e5f5;
+  color: var(--ink);
   font-family: 'Fredoka', sans-serif;
   font-size: 1.35rem;
   font-weight: 700;
@@ -499,16 +507,18 @@ onUnmounted(cancelSpeech)
 
 .onset-chip--active {
   background: var(--gold-light);
-  border-color: var(--gold-lip);
+  border-color: var(--gold);
   color: var(--ink);
   transform: scale(1.06);
+  box-shadow: 0 4px 10px rgba(255, 201, 56, 0.25);
 }
 
 .family-showcase {
   width: 100%;
-  padding: 10px 12px;
-  border-radius: 16px;
-  background: var(--paper-warm);
+  padding: 12px;
+  border-radius: 18px;
+  background: #f2f8ff;
+  border: 1.5px solid #dcebfa;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -529,16 +539,17 @@ onUnmounted(cancelSpeech)
 }
 
 .family-pill {
-  padding: 5px 12px;
+  padding: 6px 13px;
   border-radius: 999px;
-  background: var(--paper);
-  border: 2px solid var(--outline);
+  background: #ffffff;
+  border: 1.5px solid #d5e5f5;
+  box-shadow: 0 3px 8px rgba(45, 118, 196, 0.08);
   font-weight: 700;
 }
 
 .family-pill--target {
   background: var(--gold-light);
-  border-color: var(--gold-lip);
+  border-color: var(--gold);
 }
 
 .bubble-stage {
@@ -552,9 +563,11 @@ onUnmounted(cancelSpeech)
   gap: 12px;
   padding: 10px 20px 10px 12px;
   border-radius: 999px;
-  background: radial-gradient(circle at 30% 25%, #fff, var(--gold-light));
-  border: 2.5px solid var(--outline);
-  box-shadow: 0 5px 0 var(--gold-lip);
+  background: #ffffff;
+  border: 2px solid #ffe08a;
+  box-shadow:
+    0 4px 0 #ebd17d,
+    0 8px 20px rgba(255, 201, 56, 0.22);
 }
 
 .word-bubble__en {
@@ -577,8 +590,8 @@ onUnmounted(cancelSpeech)
 .rime-house {
   min-height: 138px;
   padding: 14px 10px;
-  border-radius: 22px;
-  border: 2px solid var(--outline);
+  border-radius: 24px;
+  border: 1.5px solid #d6e6f5;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -586,15 +599,15 @@ onUnmounted(cancelSpeech)
 }
 
 .rime-house--left {
-  background: #f8f5ec;
-  border-color: rgba(43, 60, 56, 0.55);
-  box-shadow: 0 4px 0 #d4c4a8;
+  background: #f2f8ff;
+  border-color: #c8e1f8;
+  box-shadow: 0 4px 0 #d0e3f6;
 }
 
 .rime-house--right {
-  background: #f8f3fb;
-  border-color: rgba(122, 92, 174, 0.55);
-  box-shadow: 0 4px 0 #cbc0df;
+  background: #f6f3ff;
+  border-color: #d6c8f8;
+  box-shadow: 0 4px 0 #d7cdf2;
 }
 
 .house-roof {
@@ -615,10 +628,10 @@ onUnmounted(cancelSpeech)
 }
 
 .house-tag {
-  padding: 2px 9px;
+  padding: 3px 10px;
   border-radius: 99px;
-  background: var(--paper);
-  border: 1.5px solid var(--outline);
+  background: #ffffff;
+  border: 1.5px solid #d5e5f5;
   font-size: 0.85rem;
   font-weight: 700;
 }

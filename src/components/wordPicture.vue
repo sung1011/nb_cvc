@@ -52,7 +52,7 @@ watch(
     <div v-else class="word-pic__fallback">{{ wordId }}</div>
 
     <div v-if="veiled" class="word-pic__veil">
-      <span class="word-pic__veil-icon">✨</span>
+      <span class="word-pic__veil-icon">☁️</span>
       <span class="word-pic__veil-text">拼出来揭晓！</span>
     </div>
   </div>
@@ -64,16 +64,17 @@ watch(
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fffdf8;
-  border-radius: 20px;
+  background: #fffdf9;
+  border-radius: 24px;
   overflow: hidden;
-  border: 2px solid rgba(43, 60, 56, 0.14);
+  border: 1.5px solid #dfecf8;
+  box-shadow: 0 6px 18px rgba(45, 118, 196, 0.07);
 }
 
 .word-pic--sm {
   width: 72px;
   height: 72px;
-  border-radius: 14px;
+  border-radius: 16px;
 }
 
 .word-pic--md {
@@ -82,8 +83,8 @@ watch(
 }
 
 .word-pic--lg {
-  width: min(210px, 52vw);
-  height: min(210px, 52vw);
+  width: min(204px, 50vw);
+  height: min(204px, 50vw);
 }
 
 .word-pic--click {
@@ -113,7 +114,7 @@ watch(
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: radial-gradient(circle, rgba(255, 250, 236, 0.72), rgba(244, 235, 218, 0.92));
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.78), rgba(226, 242, 254, 0.94));
   color: var(--ink);
   font-weight: 700;
 }

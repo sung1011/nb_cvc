@@ -59,7 +59,8 @@ onMounted(() => {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(35, 51, 47, 0.5);
+  background: rgba(28, 42, 58, 0.42);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -81,15 +82,15 @@ onMounted(() => {
   width: 104px;
   height: 104px;
   border-radius: 50%;
-  border: 4px double var(--coral);
-  background: radial-gradient(circle at 35% 30%, #fff8eb, var(--coral-light));
-  color: var(--coral-lip);
+  border: 4px solid #ffffff;
+  background: linear-gradient(180deg, #ffe37a, var(--gold));
+  color: var(--ink);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  transform: rotate(-8deg);
-  box-shadow: 0 6px 16px rgba(226, 104, 75, 0.25);
+  transform: rotate(-6deg);
+  box-shadow: 0 10px 24px rgba(255, 201, 56, 0.36);
 }
 
 .stamp-seal__top {
@@ -100,8 +101,8 @@ onMounted(() => {
 .stamp-seal__star {
   font-size: 1.9rem;
   line-height: 1;
-  color: var(--gold);
-  text-shadow: 0 2px 0 var(--coral-lip);
+  color: #ffffff;
+  text-shadow: 0 2px 6px rgba(221, 161, 18, 0.5);
 }
 
 .stamp-seal__sub {
@@ -130,8 +131,8 @@ onMounted(() => {
 .day-cell {
   padding: 6px 2px;
   border-radius: 12px;
-  background: var(--paper-warm);
-  border: 1.5px solid rgba(43, 60, 56, 0.16);
+  background: #f2f8ff;
+  border: 1.5px solid #ddebfa;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -141,6 +142,6 @@ onMounted(() => {
 
 .day-cell--lit {
   background: var(--gold-light);
-  border-color: var(--gold-lip);
+  border-color: var(--gold);
 }
 </style>

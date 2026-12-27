@@ -189,11 +189,19 @@ onUnmounted(() => {
 
 <template>
   <div class="app-shell">
-    <!-- Top Storybook Header matching Demo #1 & Demo #2 -->
+    <!-- Subtle airy Nordic sky cloud silhouettes -->
+    <div class="sky-clouds" aria-hidden="true">
+      <span class="cloud cloud--1" />
+      <span class="cloud cloud--2" />
+      <span class="cloud cloud--3" />
+      <span class="sky-star sky-star--1">✦</span>
+      <span class="sky-star sky-star--2">✦</span>
+    </div>
+
+    <!-- Top Nordic Sky Header matching Demo A -->
     <header class="top-bar">
       <button type="button" class="brand-badge" @click="selectMode(session.state.activeMode)">
         <span class="brand-badge__cn">一起拼</span>
-        <span class="brand-badge__en">CVC</span>
       </button>
 
       <nav class="mode-tabs" aria-label="玩法切换">
@@ -306,52 +314,144 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
+  position: relative;
+  overflow-x: hidden;
+}
+
+.sky-clouds {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.cloud {
+  position: absolute;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.cloud::before,
+.cloud::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.cloud--1 {
+  top: 110px;
+  left: -34px;
+  width: 150px;
+  height: 52px;
+}
+
+.cloud--1::before {
+  width: 68px;
+  height: 68px;
+  top: -28px;
+  left: 24px;
+}
+
+.cloud--1::after {
+  width: 52px;
+  height: 52px;
+  top: -18px;
+  right: 22px;
+}
+
+.cloud--2 {
+  top: 165px;
+  right: -40px;
+  width: 170px;
+  height: 56px;
+}
+
+.cloud--2::before {
+  width: 74px;
+  height: 74px;
+  top: -32px;
+  left: 34px;
+}
+
+.cloud--2::after {
+  width: 56px;
+  height: 56px;
+  top: -18px;
+  right: 26px;
+}
+
+.cloud--3 {
+  bottom: 70px;
+  left: -26px;
+  width: 140px;
+  height: 46px;
+  opacity: 0.65;
+}
+
+.cloud--3::before {
+  width: 60px;
+  height: 60px;
+  top: -24px;
+  left: 28px;
+}
+
+.sky-star {
+  position: absolute;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 1.3rem;
+}
+
+.sky-star--1 {
+  top: 120px;
+  right: 12%;
+}
+
+.sky-star--2 {
+  bottom: 220px;
+  left: 8%;
+  font-size: 1rem;
 }
 
 .top-bar {
   width: 100%;
   max-width: 720px;
-  padding: 10px 12px 8px;
+  padding: 12px 14px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(247, 239, 224, 0.92);
-  backdrop-filter: blur(8px);
-  border-bottom: 2px solid rgba(43, 60, 56, 0.14);
+  background: rgba(226, 242, 255, 0.8);
+  backdrop-filter: blur(12px);
 }
 
 .brand-badge {
   display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  padding: 5px 10px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #fff5dc, #f9e2b3);
-  border: 2px solid var(--outline);
-  box-shadow: 0 3px 0 #d5c3a1;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #62b2ff, #3891f4);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 6px 16px rgba(45, 130, 232, 0.25);
   flex-shrink: 0;
 }
 
 .brand-badge__cn {
   font-size: 1.05rem;
   font-weight: 800;
-  color: var(--coral-lip);
-}
-
-.brand-badge__en {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--teal-lip);
+  color: #ffffff;
+  letter-spacing: 0.04em;
 }
 
 .mode-tabs {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 7px;
   overflow-x: auto;
   scrollbar-width: none;
   padding: 2px 2px 4px;
@@ -367,86 +467,92 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   min-width: 48px;
-  padding: 5px 7px;
-  border-radius: 14px;
-  background: var(--paper);
-  border: 2px solid rgba(43, 60, 56, 0.22);
-  box-shadow: 0 3px 0 rgba(43, 60, 56, 0.16);
-  transition: transform 0.12s ease;
+  padding: 6px 8px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 5px 14px rgba(45, 118, 196, 0.1);
+  color: var(--ink);
+  transition:
+    transform 0.14s ease,
+    box-shadow 0.14s ease,
+    background 0.18s ease;
   flex-shrink: 0;
 }
 
 .mode-tab:active {
-  transform: translateY(2px);
+  transform: translateY(2px) scale(0.97);
 }
 
 .mode-tab__icon {
-  font-size: 1.12rem;
+  font-size: 1.15rem;
   line-height: 1.1;
 }
 
 .mode-tab__label {
   font-size: 0.66rem;
   font-weight: 700;
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 .mode-tab--active {
-  border-color: var(--outline);
   transform: translateY(-2px);
 }
 
-.mode-tab--active.mode-tab--teal {
-  background: var(--teal);
+.mode-tab--active.mode-tab--teal,
+.mode-tab--active.mode-tab--coral {
+  background: linear-gradient(180deg, #3e93fa, #2474e5);
   color: #fff;
-  box-shadow: 0 3px 0 var(--teal-lip);
+  border-color: transparent;
+  box-shadow: 0 6px 16px rgba(36, 116, 229, 0.34);
 }
 
 .mode-tab--active.mode-tab--purple {
-  background: linear-gradient(180deg, var(--purple-bright), var(--purple));
+  background: linear-gradient(180deg, #987df5, #7b5ce0);
   color: #fff;
-  box-shadow:
-    0 3px 0 var(--purple-lip),
-    0 0 12px rgba(152, 108, 224, 0.45);
-}
-
-.mode-tab--active.mode-tab--coral {
-  background: var(--coral);
-  color: #fff;
-  box-shadow: 0 3px 0 var(--coral-lip);
+  border-color: transparent;
+  box-shadow: 0 6px 16px rgba(123, 92, 224, 0.34);
 }
 
 .mode-tab--active.mode-tab--gold {
-  background: var(--gold);
-  color: var(--ink);
-  box-shadow: 0 3px 0 var(--gold-lip);
+  background: linear-gradient(180deg, #48d6aa, #30be92);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 6px 16px rgba(48, 190, 146, 0.34);
 }
 
 .top-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
 .icon-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: 13px;
-  background: var(--paper);
-  border: 2px solid var(--outline);
-  box-shadow: 0 3px 0 #d5c3a1;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 5px 14px rgba(45, 118, 196, 0.12);
   font-size: 1.15rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   position: relative;
   overflow: hidden;
+  transition: transform 0.12s ease;
+}
+
+.icon-btn:active {
+  transform: scale(0.95);
 }
 
 .icon-btn--lit {
   background: var(--gold-light);
-  border-color: var(--gold-lip);
+  box-shadow:
+    0 5px 14px rgba(221, 161, 18, 0.24),
+    0 0 0 2px var(--gold);
 }
 
 .gear-wrap {
@@ -456,7 +562,7 @@ onUnmounted(() => {
 .gear-fill {
   position: absolute;
   inset: auto 0 0 0;
-  background: rgba(29, 138, 127, 0.35);
+  background: rgba(40, 123, 232, 0.25);
   pointer-events: none;
 }
 
@@ -468,24 +574,28 @@ onUnmounted(() => {
 .hold-tip {
   position: absolute;
   right: 0;
-  top: 46px;
+  top: 48px;
   white-space: nowrap;
-  padding: 5px 10px;
-  border-radius: 10px;
+  padding: 6px 12px;
+  border-radius: 12px;
   background: var(--ink);
   color: #fff;
   font-size: 0.74rem;
   font-weight: 700;
   z-index: 40;
+  box-shadow: 0 8px 18px rgba(28, 42, 58, 0.22);
 }
 
 .update-banner {
-  width: min(680px, calc(100% - 24px));
+  position: relative;
+  z-index: 10;
+  width: min(680px, calc(100% - 28px));
   margin-top: 8px;
-  padding: 8px 14px;
-  border-radius: 16px;
-  background: var(--gold-light);
-  border: 2px solid var(--gold-lip);
+  padding: 9px 16px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1.5px solid #ffe08a;
+  box-shadow: 0 8px 20px rgba(221, 161, 18, 0.16);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -494,12 +604,14 @@ onUnmounted(() => {
 }
 
 .main-stage {
+  position: relative;
+  z-index: 5;
   width: 100%;
   max-width: 680px;
-  padding: 12px 14px 36px;
+  padding: 10px 14px 36px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .toast-pill {
@@ -508,20 +620,20 @@ onUnmounted(() => {
   left: 50%;
   transform: translateX(-50%);
   z-index: 70;
-  padding: 10px 18px;
+  padding: 10px 20px;
   border-radius: 999px;
   background: var(--ink);
   color: #fff;
   font-size: 0.9rem;
   font-weight: 700;
-  box-shadow: 0 10px 24px rgba(35, 51, 47, 0.28);
+  box-shadow: 0 12px 28px rgba(28, 42, 58, 0.28);
   white-space: nowrap;
 }
 
 @media (max-width: 520px) {
   .top-bar {
     flex-wrap: wrap;
-    padding: 8px 10px;
+    padding: 10px 12px 8px;
   }
   .mode-tabs {
     order: 3;
@@ -531,6 +643,7 @@ onUnmounted(() => {
   .mode-tab {
     flex: 1;
     min-width: 44px;
+    border-radius: 16px;
   }
 }
 </style>

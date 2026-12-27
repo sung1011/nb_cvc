@@ -94,7 +94,7 @@ function stopHold() {
   position: fixed;
   inset: 0;
   z-index: 80;
-  background: linear-gradient(180deg, #dcefe6 0%, #eef5e3 100%);
+  background: linear-gradient(180deg, #d7effc 0%, #e7faf3 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -141,7 +141,7 @@ function stopHold() {
 .rest-num {
   font-size: 1.8rem;
   font-weight: 700;
-  color: var(--teal-lip);
+  color: #167a5c;
 }
 
 .hold-skip {
@@ -149,7 +149,7 @@ function stopHold() {
   overflow: hidden;
   padding: 8px 16px;
   border-radius: 999px;
-  border: 1.5px dashed rgba(43, 60, 56, 0.3);
+  border: 1.5px dashed #b5cfe8;
   font-size: 0.8rem;
   color: var(--muted);
 }
@@ -157,7 +157,7 @@ function stopHold() {
 .hold-skip__fill {
   position: absolute;
   inset: 0 auto 0 0;
-  background: rgba(29, 138, 127, 0.22);
+  background: rgba(48, 190, 146, 0.22);
   pointer-events: none;
 }
 

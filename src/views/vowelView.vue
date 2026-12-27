@@ -305,11 +305,13 @@ onUnmounted(cancelSpeech)
   max-width: 64px;
   min-width: 48px;
   height: 66px;
-  border-radius: 15px;
-  background: linear-gradient(180deg, #fffdf9, #faf0e4);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff, #f7fbff);
   color: var(--ink);
-  border: 2px solid rgba(168, 92, 66, 0.6);
-  box-shadow: 0 4px 0 #dec2ac;
+  border: 1.5px solid #d6e5f3;
+  box-shadow:
+    0 4px 0 #d5e4f2,
+    0 6px 14px rgba(45, 118, 196, 0.08);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -320,15 +322,15 @@ onUnmounted(cancelSpeech)
 
 .vowel-choice:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 #dec2ac;
+  box-shadow: 0 1px 0 #d5e4f2;
 }
 
 .vowel-choice--hint {
-  border-color: var(--gold-lip);
+  border-color: var(--gold);
   background: var(--gold-light);
   box-shadow:
-    0 4px 0 var(--gold-lip),
-    0 0 0 4px rgba(244, 183, 64, 0.45);
+    0 4px 0 #e5c35a,
+    0 0 0 4px rgba(255, 201, 56, 0.35);
   transform: scale(1.06);
 }
 
@@ -345,10 +347,10 @@ onUnmounted(cancelSpeech)
 
 .minimal-box {
   width: 100%;
-  padding: 10px 12px;
-  border-radius: 16px;
-  background: var(--paper-warm);
-  border: 1.5px solid rgba(43, 60, 56, 0.16);
+  padding: 12px;
+  border-radius: 18px;
+  background: #f2f8ff;
+  border: 1.5px solid #dcebfa;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -369,17 +371,18 @@ onUnmounted(cancelSpeech)
 }
 
 .minimal-chip {
-  padding: 5px 12px;
+  padding: 6px 13px;
   border-radius: 999px;
-  background: var(--paper);
-  border: 2px solid var(--outline);
+  background: #ffffff;
+  border: 1.5px solid #d5e5f5;
+  box-shadow: 0 3px 8px rgba(45, 118, 196, 0.08);
   font-weight: 700;
   font-size: 0.92rem;
 }
 
 .minimal-chip--now {
   background: var(--gold-light);
-  border-color: var(--gold-lip);
+  border-color: var(--gold);
 }
 
 .next-wrap {

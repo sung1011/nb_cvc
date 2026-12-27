@@ -58,7 +58,7 @@ const visualClass = computed(() => {
       :disabled="!interactive && role === 'empty'"
       @click="interactive && emit('tap')"
     >
-      <!-- Tiny storybook wizard hat perched lightly on Magic E -->
+      <!-- Tiny soft sky-violet & gold wizard hat on Magic E -->
       <svg
         v-if="colorCoded && role === 'silent-e'"
         class="wizard-hat"
@@ -67,19 +67,19 @@ const visualClass = computed(() => {
       >
         <path
           d="M4 25 Q20 20 36 25 Q20 29 4 25 Z"
-          fill="#f4c762"
-          stroke="#2b3c38"
-          stroke-width="2"
+          fill="#ffd24c"
+          stroke="#5a3bc0"
+          stroke-width="1.6"
         />
         <path
           d="M10 23 L22 3 L30 23 Z"
-          fill="#9274c4"
-          stroke="#2b3c38"
-          stroke-width="2"
+          fill="#8c6df0"
+          stroke="#5a3bc0"
+          stroke-width="1.6"
           stroke-linejoin="round"
         />
-        <path d="M12 20 Q20 18 28 20" stroke="#f4c762" stroke-width="2.6" fill="none" />
-        <circle cx="21" cy="11" r="1.7" fill="#ffe08a" />
+        <path d="M12 20 Q20 18 28 20" stroke="#ffd24c" stroke-width="2.4" fill="none" />
+        <circle cx="21" cy="11" r="1.7" fill="#fff4b8" />
       </svg>
 
       <!-- Subtle long-vowel macron bar above letter -->
@@ -87,25 +87,26 @@ const visualClass = computed(() => {
 
       <span class="tile__letter">{{ letter }}</span>
 
-      <!-- Subtle short-vowel smile breve below letter -->
-      <svg
-        v-if="colorCoded && role === 'v-short'"
-        class="breve-smile"
-        viewBox="0 0 28 10"
-        aria-hidden="true"
-      >
-        <path
-          d="M4 2 Q14 9.5 24 2"
-          fill="none"
-          stroke="rgba(208, 102, 68, 0.78)"
-          stroke-width="2.6"
-          stroke-linecap="round"
-        />
-      </svg>
-
-      <!-- Gentle golden sparkle only when actively illuminated by Magic E -->
+      <!-- Gentle golden sparkle only when actively zapped by Magic E -->
       <span v-if="colorCoded && zapped && role === 'v-long'" class="sparkle s1">✦</span>
     </button>
+
+    <!-- Demo A signature: delicate butter-yellow smile arc floating right under short vowel tile -->
+    <svg
+      v-if="colorCoded && role === 'v-short'"
+      class="breve-under"
+      :class="`breve-under--${size}`"
+      viewBox="0 0 44 10"
+      aria-hidden="true"
+    >
+      <path
+        d="M5 2 Q22 10 39 2"
+        fill="none"
+        stroke="#ffc836"
+        stroke-width="3.2"
+        stroke-linecap="round"
+      />
+    </svg>
 
     <span v-if="showIpa && ipa" class="tile__ipa" :class="{ 'tile__ipa--silent': role === 'silent-e' }">
       {{ ipa }}
@@ -126,8 +127,8 @@ const visualClass = computed(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 16px;
-  border: 2px solid var(--outline);
+  border-radius: 20px;
+  border: 1.5px solid #d7e6f5;
   font-family: 'Fredoka', 'Nunito', sans-serif;
   font-weight: 700;
   line-height: 1;
@@ -142,92 +143,92 @@ const visualClass = computed(() => {
   width: 44px;
   height: 50px;
   font-size: 1.55rem;
-  border-radius: 12px;
+  border-radius: 14px;
 }
 
 .tile--md {
   width: 58px;
   height: 64px;
   font-size: 2.15rem;
-  border-radius: 15px;
+  border-radius: 17px;
 }
 
 .tile--lg {
-  width: 68px;
+  width: 70px;
   height: 76px;
-  font-size: 2.6rem;
-  border-radius: 16px;
+  font-size: 2.65rem;
+  border-radius: 20px;
 }
 
 .tile:not(.tile--static):active {
   transform: translateY(3px) scale(0.97);
 }
 
-/* Unified natural dark-ink-on-warm-ivory paper tiles so every word reads like a real book */
+/* Demo A unified snow-white smooth pebble tiles with deep navy-charcoal natural print ink */
 .tile--c,
-.tile--plain {
-  background: linear-gradient(180deg, #fffefb 0%, #f7efe0 100%);
+.tile--plain,
+.tile--plain-silent {
+  background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
   color: var(--ink);
-  border-color: rgba(43, 60, 56, 0.72);
-  box-shadow: 0 4px 0 #d4c4a8;
+  border-color: #d6e5f3;
+  box-shadow:
+    0 4px 0 #d5e4f2,
+    0 8px 18px rgba(45, 118, 196, 0.08);
 }
 
 .tile--v-short {
-  background: linear-gradient(180deg, #fffdf9 0%, #faf0e4 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #fffdf6 100%);
   color: var(--ink);
-  border-color: rgba(168, 92, 66, 0.62);
-  box-shadow: 0 4px 0 #dec2ac;
+  border-color: #eedb9c;
+  box-shadow:
+    0 4px 0 #e6d7a8,
+    0 0 18px rgba(255, 209, 76, 0.38);
 }
 
 .tile--v-long {
-  background: linear-gradient(180deg, #fefdff 0%, #f3eef9 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #f8f5ff 100%);
   color: var(--ink);
-  border-color: rgba(122, 92, 174, 0.65);
-  box-shadow: 0 4px 0 #cbc0df;
+  border-color: #d1c4f5;
+  box-shadow:
+    0 4px 0 #cfc4ee,
+    0 0 16px rgba(125, 92, 230, 0.2);
 }
 
 .tile--silent-e {
-  background: linear-gradient(180deg, rgba(255, 253, 248, 0.92), rgba(246, 241, 252, 0.88));
-  color: #8b859a;
-  border: 2px dashed rgba(125, 92, 180, 0.48);
-  box-shadow: 0 3px 0 #d8d0e4;
-}
-
-.tile--plain-silent {
-  background: linear-gradient(180deg, #fffefb, #f7efe0);
-  color: var(--ink);
-  border-color: rgba(43, 60, 56, 0.72);
-  box-shadow: 0 4px 0 #d4c4a8;
+  background: rgba(255, 255, 255, 0.78);
+  color: #8c9eb4;
+  border: 2px dashed #bfd1e8;
+  box-shadow: 0 3px 0 #dce7f5;
 }
 
 .tile--empty {
-  background: rgba(244, 235, 218, 0.62);
+  background: #f2f8ff;
   color: var(--muted);
-  border: 2px dashed rgba(43, 60, 56, 0.32);
-  box-shadow: inset 0 2px 5px rgba(35, 51, 47, 0.07);
+  border: 2px dashed #b9d4ee;
+  box-shadow: inset 0 2px 6px rgba(45, 118, 196, 0.08);
 }
 
 .tile--active {
   transform: translateY(-6px) scale(1.06);
-  border-color: var(--teal);
+  border-color: #5ca4f7;
   box-shadow:
-    0 6px 0 #c5d9d4,
-    0 0 0 3px rgba(29, 138, 127, 0.22);
+    0 6px 0 #bcd8f7,
+    0 0 0 4px rgba(69, 150, 255, 0.22);
 }
 
 .tile--empty.tile--active {
   transform: none;
-  border-color: var(--gold-lip);
+  border-color: #f4be2a;
   background: var(--gold-light);
-  box-shadow: 0 0 0 3px rgba(244, 183, 64, 0.36);
+  box-shadow: 0 0 0 4px rgba(255, 201, 56, 0.32);
 }
 
 .tile--zapped {
-  border-color: rgba(125, 82, 196, 0.8);
+  border-color: #9b7df7;
   box-shadow:
-    0 4px 0 #c4b5df,
-    0 0 14px rgba(244, 183, 64, 0.55);
-  transform: translateY(-3px) scale(1.03);
+    0 4px 0 #c9bdf2,
+    0 0 18px rgba(255, 209, 76, 0.58);
+  transform: translateY(-3px) scale(1.04);
 }
 
 .tile__letter {
@@ -237,41 +238,39 @@ const visualClass = computed(() => {
 .macron-bar {
   position: absolute;
   top: 9px;
-  width: 22px;
+  width: 24px;
   height: 3.5px;
   border-radius: 99px;
-  background: rgba(130, 94, 188, 0.78);
+  background: #8c6df0;
 }
 
 .tile--sm .macron-bar {
   top: 6px;
-  width: 15px;
+  width: 16px;
   height: 2.5px;
 }
 
-.breve-smile {
-  position: absolute;
-  bottom: 7px;
-  width: 24px;
-  height: 8px;
+.breve-under {
+  width: 42px;
+  height: 9px;
+  margin-top: -1px;
+  display: block;
 }
 
-.tile--sm .breve-smile {
-  bottom: 4px;
-  width: 16px;
-  height: 6px;
+.breve-under--sm {
+  width: 28px;
+  height: 7px;
 }
 
 .wizard-hat {
   position: absolute;
-  top: -15px;
-  right: -8px;
+  top: -14px;
+  right: -7px;
   width: 28px;
   height: 22px;
   transform: rotate(10deg);
   pointer-events: none;
-  opacity: 0.92;
-  filter: drop-shadow(0 1.5px 2px rgba(35, 51, 47, 0.16));
+  filter: drop-shadow(0 2px 4px rgba(90, 59, 192, 0.18));
 }
 
 .tile--sm .wizard-hat {
@@ -283,15 +282,15 @@ const visualClass = computed(() => {
 
 .sparkle {
   position: absolute;
-  color: #e2a428;
-  font-size: 0.72rem;
+  color: #f3b518;
+  font-size: 0.74rem;
   pointer-events: none;
   animation: floatSparkle 1.8s ease-in-out infinite;
 }
 
 .sparkle.s1 {
   top: 5px;
-  right: 6px;
+  right: 7px;
 }
 
 .tile__ipa {
@@ -302,7 +301,7 @@ const visualClass = computed(() => {
 }
 
 .tile__ipa--silent {
-  color: #8b859a;
+  color: #8c9eb4;
   font-size: 0.74rem;
 }
 

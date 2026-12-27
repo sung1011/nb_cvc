@@ -343,16 +343,16 @@ onMounted(async () => {
 }
 
 .ver-pill {
-  padding: 4px 10px;
+  padding: 5px 12px;
   border-radius: 99px;
-  background: var(--paper-warm);
-  border: 1.5px solid rgba(43, 60, 56, 0.25);
+  background: #ffffff;
+  border: 1.5px solid #d5e6f7;
   font-size: 0.8rem;
   font-weight: 700;
 }
 
 .set-card {
-  padding: 16px;
+  padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -377,17 +377,17 @@ onMounted(async () => {
 }
 
 .mini-pill {
-  padding: 6px 12px;
+  padding: 7px 13px;
   border-radius: 999px;
-  background: var(--paper-warm);
-  border: 2px solid rgba(43, 60, 56, 0.25);
+  background: #f2f8ff;
+  border: 1.5px solid #d5e6f7;
   font-size: 0.82rem;
   font-weight: 700;
 }
 
 .mini-pill--magic {
   background: var(--purple-light);
-  border-color: var(--purple);
+  border-color: #cfc0f5;
   color: var(--purple-lip);
 }
 
@@ -398,10 +398,10 @@ onMounted(async () => {
 }
 
 .stage-check {
-  padding: 9px 10px;
-  border-radius: 14px;
-  background: var(--paper-warm);
-  border: 2px solid rgba(43, 60, 56, 0.18);
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: #f5faff;
+  border: 1.5px solid #dfecf8;
   text-align: left;
   display: flex;
   flex-direction: column;
@@ -410,12 +410,12 @@ onMounted(async () => {
 
 .stage-check--on {
   background: var(--teal-light);
-  border-color: var(--teal);
+  border-color: #8ee0c4;
 }
 
 .stage-check--on.stage-check--magic {
   background: var(--purple-light);
-  border-color: var(--purple);
+  border-color: #c2aff5;
 }
 
 .stage-check__top {
@@ -445,18 +445,18 @@ onMounted(async () => {
 }
 
 .seg-btn {
-  padding: 6px 12px;
+  padding: 7px 13px;
   border-radius: 999px;
-  background: var(--paper-warm);
-  border: 2px solid rgba(43, 60, 56, 0.2);
+  background: #f2f8ff;
+  border: 1.5px solid #d5e6f7;
   font-size: 0.84rem;
   font-weight: 700;
 }
 
 .seg-btn--on {
-  background: var(--teal);
+  background: linear-gradient(180deg, var(--coral-bright), var(--coral));
   color: #fff;
-  border-color: var(--outline);
+  border-color: transparent;
 }
 
 .toggle-row {
@@ -472,7 +472,7 @@ onMounted(async () => {
 .toggle-row input {
   width: 20px;
   height: 20px;
-  accent-color: var(--teal);
+  accent-color: var(--coral);
 }
 
 .test-audio-row {
@@ -487,9 +487,9 @@ onMounted(async () => {
 
 .srs-box {
   padding: 10px 6px;
-  border-radius: 14px;
-  background: var(--paper-warm);
-  border: 1.5px solid rgba(43, 60, 56, 0.16);
+  border-radius: 16px;
+  background: #f2f8ff;
+  border: 1.5px solid #dfecf8;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -498,7 +498,7 @@ onMounted(async () => {
 
 .srs-box strong {
   font-size: 1.3rem;
-  color: var(--teal-lip);
+  color: var(--coral);
 }
 
 .srs-box span {
@@ -529,17 +529,17 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border-top: 1.5px dashed rgba(43, 60, 56, 0.16);
+  border-top: 1.5px dashed #dcebfa;
   padding-top: 10px;
 }
 
 .backup-textarea,
 .backup-input {
   width: 100%;
-  padding: 8px 10px;
-  border-radius: 12px;
-  border: 2px solid rgba(43, 60, 56, 0.22);
-  background: var(--paper-warm);
+  padding: 9px 12px;
+  border-radius: 14px;
+  border: 1.5px solid #d5e6f7;
+  background: #f5faff;
   font-size: 0.82rem;
 }
 
@@ -555,7 +555,7 @@ onMounted(async () => {
 }
 
 .changelog {
-  border-top: 1.5px dashed rgba(43, 60, 56, 0.16);
+  border-top: 1.5px dashed #dcebfa;
   padding-top: 8px;
   font-size: 0.82rem;
 }

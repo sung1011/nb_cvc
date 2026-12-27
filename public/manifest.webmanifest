@@ -6,8 +6,8 @@
   "display": "standalone",
   "start_url": "/nb_cvc/",
   "scope": "/nb_cvc/",
-  "theme_color": "#f4ebda",
-  "background_color": "#f4ebda",
+  "theme_color": "#d6ecfe",
+  "background_color": "#d6ecfe",
   "icons": [
     {
       "src": "/nb_cvc/icons/icon-192.png",

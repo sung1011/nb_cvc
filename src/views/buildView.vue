@@ -336,11 +336,13 @@ onUnmounted(() => {
 .tray-tile {
   width: 60px;
   height: 64px;
-  border-radius: 15px;
-  background: linear-gradient(180deg, #fffefb, #f7efe0);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff, #f7fbff);
   color: var(--ink);
-  border: 2px solid rgba(43, 60, 56, 0.72);
-  box-shadow: 0 4px 0 #d4c4a8;
+  border: 1.5px solid #d6e5f3;
+  box-shadow:
+    0 4px 0 #d5e4f2,
+    0 6px 14px rgba(45, 118, 196, 0.08);
   font-family: 'Fredoka', sans-serif;
   font-size: 2rem;
   font-weight: 700;
@@ -354,20 +356,22 @@ onUnmounted(() => {
 
 .tray-tile:active:not(:disabled) {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 #d4c4a8;
+  box-shadow: 0 1px 0 #d5e4f2;
 }
 
 .tray-tile--vowel {
-  background: linear-gradient(180deg, #fffdf9, #faf0e4);
-  border-color: rgba(168, 92, 66, 0.58);
-  box-shadow: 0 4px 0 #dec2ac;
+  background: linear-gradient(180deg, #ffffff, #fffdf6);
+  border-color: #eedb9c;
+  box-shadow:
+    0 4px 0 #e6d7a8,
+    0 0 12px rgba(255, 209, 76, 0.28);
 }
 
 .tray-tile--magic {
-  background: linear-gradient(180deg, rgba(255, 253, 248, 0.94), rgba(246, 241, 252, 0.9));
-  color: #7d778d;
-  border: 2px dashed rgba(125, 92, 180, 0.52);
-  box-shadow: 0 3px 0 #d8d0e4;
+  background: rgba(255, 255, 255, 0.85);
+  color: #8798ae;
+  border: 2px dashed #bfd1e8;
+  box-shadow: 0 3px 0 #dce7f5;
 }
 
 .tray-tile--used {
@@ -378,10 +382,10 @@ onUnmounted(() => {
 
 .tray-tile--hint {
   background: var(--gold-light);
-  border-color: var(--gold-lip);
+  border-color: var(--gold);
   box-shadow:
-    0 4px 0 var(--gold-lip),
-    0 0 0 4px rgba(244, 183, 64, 0.5);
+    0 4px 0 #e5c35a,
+    0 0 0 4px rgba(255, 201, 56, 0.42);
   transform: scale(1.06);
 }
 

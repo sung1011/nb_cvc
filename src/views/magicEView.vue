@@ -475,10 +475,10 @@ onUnmounted(() => {
   left: 4px;
   z-index: 2;
   padding: 5px;
-  border-radius: 16px;
-  background: var(--paper);
-  border: 2px dashed rgba(43, 60, 56, 0.4);
-  box-shadow: 0 4px 10px rgba(35, 51, 47, 0.12);
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1.5px dashed #b9d4ee;
+  box-shadow: 0 6px 16px rgba(45, 118, 196, 0.12);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -508,10 +508,9 @@ onUnmounted(() => {
 }
 
 .magic-tag {
-  padding: 4px 12px;
+  padding: 5px 14px;
   border-radius: 999px;
   background: var(--purple-light);
-  border: 2px solid var(--purple);
   color: var(--purple-lip);
   font-weight: 700;
 }
@@ -519,7 +518,7 @@ onUnmounted(() => {
 .magic-zh {
   font-size: 0.92rem;
   font-weight: 700;
-  color: var(--teal-lip);
+  color: #167a5c;
 }
 
 .tiles-stage {
@@ -546,16 +545,16 @@ onUnmounted(() => {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .magic-drop-slot {
-  width: 68px;
+  width: 70px;
   height: 76px;
-  border-radius: 16px;
-  border: 2px dashed rgba(125, 82, 196, 0.58);
-  background: linear-gradient(180deg, rgba(250, 246, 255, 0.94), rgba(242, 234, 252, 0.85));
-  color: #6b4fa1;
+  border-radius: 20px;
+  border: 2px dashed #b8a4f2;
+  background: #f6f3ff;
+  color: var(--purple);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -563,7 +562,7 @@ onUnmounted(() => {
   gap: 2px;
   font-size: 1.35rem;
   font-weight: 700;
-  box-shadow: 0 3px 0 #d8d0e4;
+  box-shadow: 0 4px 12px rgba(125, 92, 230, 0.12);
 }
 
 .magic-drop-slot__sub {
@@ -572,8 +571,8 @@ onUnmounted(() => {
 
 .phonics-note {
   margin: 0;
-  padding: 6px 12px;
-  border-radius: 12px;
+  padding: 6px 14px;
+  border-radius: 14px;
   background: var(--purple-light);
   color: var(--purple-lip);
   font-size: 0.84rem;
@@ -588,8 +587,8 @@ onUnmounted(() => {
   width: min(320px, 100%);
   padding: 8px 14px;
   border-radius: 999px;
-  background: var(--paper-warm);
-  border: 2px solid rgba(43, 60, 56, 0.2);
+  background: #f2f8ff;
+  border: 1.5px solid #dcebfa;
 }
 
 .audio-pill__btn {
@@ -609,7 +608,7 @@ onUnmounted(() => {
   height: 36px;
   border-radius: 50%;
   background: var(--teal-light);
-  border: 1.5px solid var(--teal);
+  border: 1.5px solid #a0e8d0;
   font-size: 1.15rem;
 }
 
@@ -624,10 +623,12 @@ onUnmounted(() => {
   gap: 12px;
   padding: 10px 22px 10px 12px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #9170c9, #7755b3);
+  background: linear-gradient(180deg, var(--purple-bright), var(--purple));
   color: #fff;
-  border: 2.5px solid var(--outline);
-  box-shadow: 0 4px 0 var(--purple-lip);
+  border: none;
+  box-shadow:
+    0 4px 0 var(--purple-lip),
+    0 10px 22px rgba(125, 92, 230, 0.3);
   font-size: 1rem;
   font-weight: 700;
   transition: transform 0.12s ease;
@@ -641,9 +642,9 @@ onUnmounted(() => {
 .magic-wand-cta__tile {
   width: 38px;
   height: 38px;
-  border-radius: 11px;
+  border-radius: 12px;
   background: rgba(255, 255, 255, 0.22);
-  border: 2px dashed #ffda75;
+  border: 2px dashed #ffdf6d;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -666,11 +667,11 @@ onUnmounted(() => {
 
 .compare-btn {
   padding: 12px 14px;
-  border-radius: 18px;
-  background: var(--paper);
+  border-radius: 20px;
+  background: #ffffff;
   color: var(--ink);
-  border: 2px solid rgba(43, 60, 56, 0.32);
-  box-shadow: 0 3px 0 #d5c3a1;
+  border: 1.5px solid #dcebfa;
+  box-shadow: 0 6px 16px rgba(45, 118, 196, 0.08);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -683,22 +684,20 @@ onUnmounted(() => {
 }
 
 .compare-btn--active-cvc {
-  background: #fdf4ea;
-  border-color: rgba(196, 106, 74, 0.72);
-  box-shadow: 0 3px 0 #debba2;
+  background: var(--gold-light);
+  border-color: #ffd561;
+  box-shadow: 0 6px 18px rgba(255, 201, 56, 0.22);
 }
 
 .compare-btn--active-cvce {
-  background: #f5effb;
+  background: var(--purple-light);
   color: var(--ink);
-  border-color: rgba(125, 82, 196, 0.75);
-  box-shadow:
-    0 3px 0 #c7b8df,
-    0 0 10px rgba(244, 183, 64, 0.35);
+  border-color: #b59dff;
+  box-shadow: 0 6px 18px rgba(125, 92, 230, 0.2);
 }
 
 .compare-btn--active-cvce .compare-btn__zh {
-  color: #694d9e;
+  color: var(--purple-lip);
 }
 
 .compare-btn__word {
@@ -743,10 +742,10 @@ onUnmounted(() => {
 
 .listen-card {
   padding: 14px 8px;
-  border-radius: 20px;
-  background: var(--paper-warm);
-  border: 2.5px solid var(--outline);
-  box-shadow: 0 4px 0 #d5c3a1;
+  border-radius: 22px;
+  background: #f5faff;
+  border: 1.5px solid #d8eaf9;
+  box-shadow: 0 6px 16px rgba(45, 118, 196, 0.08);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -761,11 +760,11 @@ onUnmounted(() => {
 .listen-card--correct {
   background: var(--teal-light);
   border-color: var(--teal);
-  box-shadow: 0 4px 0 var(--teal-lip);
+  box-shadow: 0 6px 18px rgba(48, 190, 146, 0.22);
 }
 
 .listen-card--muted {
-  opacity: 0.65;
+  opacity: 0.62;
 }
 
 .mini-tiles {
