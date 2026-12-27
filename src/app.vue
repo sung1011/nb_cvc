@@ -70,6 +70,12 @@ const activeComponent = computed(() => {
   }
 })
 
+function scrollViewportTop() {
+  if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+    window.scrollTo(0, 0)
+  }
+}
+
 function selectMode(mode: PlayKind, historyMethod: 'push' | 'replace' = 'push') {
   warmSoundEffects()
   cancelSpeech()
@@ -77,6 +83,11 @@ function selectMode(mode: PlayKind, historyMethod: 'push' | 'replace' = 'push') 
   session.state.activeMode = mode
   session.screen.current = 'play'
   syncBrowserUrl({ screen: 'play', mode }, historyMethod)
+  scrollViewportTop()
+  const activeEl = typeof document !== 'undefined' ? document.activeElement : null
+  if (activeEl instanceof HTMLElement && activeEl.closest('.mode-tab')) {
+    activeEl.blur()
+  }
 }
 
 function openAtlas(historyMethod: 'push' | 'replace' = 'push') {
@@ -84,12 +95,14 @@ function openAtlas(historyMethod: 'push' | 'replace' = 'push') {
   cancelSpeech()
   session.screen.current = 'atlas'
   syncBrowserUrl({ screen: 'atlas' }, historyMethod)
+  scrollViewportTop()
 }
 
 function backToPlay() {
   cancelSpeech()
   session.screen.current = 'play'
   syncBrowserUrl({ screen: 'play', mode: session.state.activeMode }, 'push')
+  scrollViewportTop()
 }
 
 function onPracticeSkill(skill: PhonicsSkillReport) {
@@ -97,6 +110,7 @@ function onPracticeSkill(skill: PhonicsSkillReport) {
   cancelSpeech()
   const mode = session.focusSkillPractice(skill)
   syncBrowserUrl({ screen: 'play', mode }, 'push')
+  scrollViewportTop()
 }
 
 function openAtlasFromBadge() {
@@ -115,6 +129,7 @@ function onPopState() {
     session.screen.current = 'play'
   }
   syncBrowserUrl(target, 'replace')
+  scrollViewportTop()
 }
 
 function startSettingsHold() {
@@ -128,6 +143,7 @@ function startSettingsHold() {
       stopSettingsHold(false)
       cancelSpeech()
       session.screen.current = 'settings'
+      scrollViewportTop()
     }
   }, 35)
 }
@@ -224,6 +240,7 @@ onUnmounted(() => {
             { 'mode-tab--active': session.screen.current === 'play' && session.state.activeMode === m.id },
           ]"
           :aria-label="m.titleZh"
+          :aria-current="session.screen.current === 'play' && session.state.activeMode === m.id ? 'step' : undefined"
           :title="`${m.titleZh} · ${m.subtitleZh}`"
           @click="selectMode(m.id)"
         >
@@ -258,7 +275,7 @@ onUnmounted(() => {
             @pointerup="stopSettingsHold(true)"
             @pointerleave="stopSettingsHold(false)"
             @pointercancel="stopSettingsHold(false)"
-            @keydown.enter="session.screen.current = 'settings'"
+            @keydown.enter=";(session.screen.current = 'settings'), scrollViewportTop()"
           >
             <span class="gear-fill" :style="{ height: `${holdPct}%` }" />
             <span class="gear-icon">⚙️</span>
@@ -669,18 +686,22 @@ onUnmounted(() => {
 
 .toast-pill {
   position: fixed;
-  bottom: 22px;
+  top: 14px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 70;
-  padding: 10px 20px;
+  z-index: 80;
+  padding: 8px 18px;
   border-radius: 999px;
-  background: var(--ink);
+  background: rgba(28, 42, 58, 0.94);
   color: #fff;
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   font-weight: 700;
-  box-shadow: 0 12px 28px rgba(28, 42, 58, 0.28);
+  box-shadow: 0 10px 24px rgba(28, 42, 58, 0.24);
   white-space: nowrap;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
 }
 
 @media (max-width: 520px) {
@@ -723,6 +744,39 @@ onUnmounted(() => {
   .main-stage {
     padding: 6px 12px 16px;
     gap: 8px;
+  }
+}
+
+@media (max-height: 700px) {
+  .top-bar {
+    padding: 5px 10px 4px;
+    gap: 4px;
+  }
+  .brand-badge {
+    padding: 4px 11px;
+  }
+  .brand-badge__cn {
+    font-size: 0.92rem;
+  }
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 0.98rem;
+  }
+  .mode-tab {
+    padding: 3px 4px;
+    border-radius: 12px;
+  }
+  .mode-tab__icon {
+    font-size: 0.95rem;
+  }
+  .mode-tab__label {
+    font-size: 0.62rem;
+    margin-top: 0;
+  }
+  .main-stage {
+    padding: 4px 10px 8px;
+    gap: 5px;
   }
 }
 </style>

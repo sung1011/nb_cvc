@@ -294,4 +294,12 @@ onUnmounted(() => {
     font-size: 0.73rem;
   }
 }
+
+@media (max-height: 700px) {
+  .quest-trigger {
+    padding: 3px 10px;
+    font-size: 0.73rem;
+    gap: 5px;
+  }
+}
 </style>

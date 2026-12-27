@@ -241,6 +241,7 @@ function onRailPointerUp() {
 
 function nextCard() {
   warmSoundEffects()
+  if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') window.scrollTo(0, 0)
   if (index.value + 1 >= problems.value.length) {
     props.session.clearModeCheckpoint('blend')
     props.session.recordRoundFinished()
@@ -404,7 +405,7 @@ onUnmounted(() => {
             <!-- Cheerful toy steam train -->
             <div
               class="train-knob"
-              :style="{ left: `calc(6px + (100% - 166px) * ${trainPct} / 100)` }"
+              :style="{ left: `calc(6px + (100% - 150px) * ${trainPct} / 100)` }"
             >
               <span class="train-emoji" aria-hidden="true">🚂</span>
             </div>
@@ -703,6 +704,74 @@ onUnmounted(() => {
     padding: 10px 6px;
     font-size: 0.84rem;
     gap: 4px;
+  }
+}
+
+@media (max-height: 700px) {
+  .mode-wrap {
+    gap: 6px;
+  }
+  .blend-card {
+    padding: 10px 10px 11px;
+    gap: 6px;
+  }
+  .art-stage {
+    gap: 4px;
+  }
+  .speaker-fab {
+    width: 38px;
+    height: 38px;
+    font-size: 1.05rem;
+  }
+  .prompt-hint {
+    font-size: 0.78rem;
+  }
+  .word-reveal {
+    padding: 3px 11px;
+    gap: 6px;
+  }
+  .word-reveal__en {
+    font-size: 1.12rem;
+  }
+  .word-reveal__ipa,
+  .word-reveal__zh {
+    font-size: 0.8rem;
+  }
+  .tiles-zone {
+    padding-top: 6px;
+  }
+  .rhyme-strip {
+    padding: 3px 8px;
+    gap: 5px;
+  }
+  .rhyme-chip {
+    padding: 2px 8px;
+    font-size: 0.78rem;
+  }
+  .phonics-note {
+    padding: 3px 10px;
+    font-size: 0.74rem;
+  }
+  .rail-box {
+    padding-top: 2px;
+  }
+  .rail-track {
+    height: 44px;
+  }
+  .train-knob {
+    width: 48px;
+    height: 34px;
+  }
+  .train-emoji {
+    font-size: 1.45rem;
+  }
+  .finish-flag {
+    padding: 3px 9px;
+    font-size: 0.76rem;
+  }
+  .action-btn {
+    padding: 8px 6px;
+    font-size: 0.82rem;
   }
 }
 </style>

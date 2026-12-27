@@ -499,7 +499,7 @@ onMounted(async () => {
 
 .diag-row {
   display: grid;
-  grid-template-columns: 94px 1fr 44px 34px;
+  grid-template-columns: minmax(114px, auto) 1fr 42px 38px;
   align-items: center;
   gap: 8px;
 }
@@ -509,6 +509,7 @@ onMounted(async () => {
   align-items: baseline;
   gap: 5px;
   font-size: 0.84rem;
+  white-space: nowrap;
 }
 
 .diag-row__label span {
@@ -550,6 +551,7 @@ onMounted(async () => {
   font-weight: 700;
   text-align: right;
   color: var(--muted);
+  white-space: nowrap;
 }
 
 .diag-pct--strong {
@@ -561,11 +563,12 @@ onMounted(async () => {
 }
 
 .diag-go {
-  height: 28px;
+  min-width: 36px;
+  height: 32px;
   border-radius: 999px;
   background: #f2f8ff;
   border: 1.5px solid #d5e6f7;
-  font-size: 0.74rem;
+  font-size: 0.76rem;
   font-weight: 700;
   color: var(--coral);
 }

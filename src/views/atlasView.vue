@@ -399,21 +399,41 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
   flex-wrap: nowrap;
 }
 
+.atlas-top .pill-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .atlas-title {
   margin: 0;
-  font-size: clamp(0.98rem, 3.6vw, 1.25rem);
+  font-size: clamp(0.92rem, 3.3vw, 1.25rem);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .star-counter {
-  padding: 5px 12px;
+  padding: 5px 11px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #ffe37a, var(--gold));
-  border: 2px solid #ffffff;
-  box-shadow: 0 4px 12px rgba(221, 161, 18, 0.22);
+  background: #ffffff;
+  border: 2px solid #ffd45a;
+  box-shadow: 0 4px 12px rgba(221, 161, 18, 0.18);
+  color: var(--ink);
   font-weight: 700;
   font-size: 0.82rem;
   white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 420px) {
+  .atlas-top .pill-btn {
+    padding: 6px 10px;
+    font-size: 0.78rem;
+  }
+  .star-counter {
+    padding: 4px 9px;
+    font-size: 0.76rem;
+  }
 }
 
 .badges-panel {
@@ -786,12 +806,12 @@ function tileColorClass(letter: string, role: WordEntry['tiles'][number]['role']
 }
 
 .tool-dot {
-  width: 28px;
-  height: 28px;
-  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
   background: #f2f8ff;
   border: 1.5px solid #dcebfa;
-  font-size: 0.82rem;
+  font-size: 0.88rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;

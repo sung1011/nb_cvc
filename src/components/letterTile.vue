@@ -312,4 +312,28 @@ const visualClass = computed(() => {
     font-size: 2.35rem;
   }
 }
+
+@media (max-height: 700px) {
+  .tile-wrap {
+    gap: 3px;
+  }
+  .tile--lg {
+    width: 58px;
+    height: 60px;
+    font-size: 2.1rem;
+    border-radius: 17px;
+  }
+  .tile__ipa {
+    font-size: 0.74rem;
+  }
+  .breve-under {
+    width: 34px;
+    height: 7px;
+  }
+  .macron-bar {
+    top: 6px;
+    width: 20px;
+    height: 3px;
+  }
+}
 </style>

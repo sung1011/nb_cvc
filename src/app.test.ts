@@ -23,6 +23,7 @@ describe('App mount, 4-step progressive navigation, and URL deep-linking tests',
     await nextTick()
 
     expect(root.querySelectorAll('.mode-tab').length).toBe(4)
+    expect(root.querySelector('.mode-tab--active')?.getAttribute('aria-current')).toBe('step')
     expect(window.location.search).toBe('?mode=blend')
     expect(root.textContent).toContain('一起拼')
     expect(root.textContent).toContain('慢速拆读')
@@ -32,6 +33,7 @@ describe('App mount, 4-step progressive navigation, and URL deep-linking tests',
     expect(magicBtn).not.toBeNull()
     magicBtn!.click()
     await nextTick()
+    expect(magicBtn!.getAttribute('aria-current')).toBe('step')
     expect(window.location.search).toBe('?mode=magic')
     expect(root.textContent).toContain('施放魔法 e')
 

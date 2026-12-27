@@ -260,6 +260,7 @@ function isHintedTile(tile: BuilderTile): boolean {
 
 function nextCard() {
   warmSoundEffects()
+  if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') window.scrollTo(0, 0)
   if (index.value + 1 >= problems.value.length) {
     props.session.clearModeCheckpoint('spell')
     props.session.recordRoundFinished()
@@ -736,5 +737,64 @@ onUnmounted(() => {
 .next-wrap {
   display: flex;
   justify-content: center;
+}
+
+@media (max-width: 420px) {
+  .tray-grid {
+    gap: 6px;
+    max-width: 100%;
+  }
+  .tray-tile {
+    width: 50px;
+    height: 52px;
+    font-size: 1.65rem;
+    border-radius: 15px;
+  }
+  .vowel-choice {
+    height: 56px;
+    border-radius: 15px;
+  }
+  .vowel-choice__letter {
+    font-size: 1.65rem;
+  }
+}
+
+@media (max-height: 700px) {
+  .mode-wrap {
+    gap: 6px;
+  }
+  .spell-card {
+    padding: 10px 10px 11px;
+    gap: 7px;
+  }
+  .spell-head {
+    gap: 5px;
+  }
+  .spell-tip {
+    font-size: 0.78rem;
+  }
+  .solved-gloss,
+  .solved-pill {
+    padding: 3px 11px;
+    font-size: 0.84rem;
+  }
+  .minimal-box {
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .minimal-box__label {
+    font-size: 0.74rem;
+  }
+  .minimal-chips {
+    gap: 5px;
+  }
+  .minimal-chip {
+    padding: 3px 9px;
+    font-size: 0.8rem;
+  }
+  .next-wrap .pill-btn {
+    padding: 9px 18px;
+    font-size: 0.9rem;
+  }
 }
 </style>

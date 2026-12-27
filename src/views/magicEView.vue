@@ -321,6 +321,7 @@ function onTapTile(idx: number) {
 
 function nextCard() {
   warmSoundEffects()
+  if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') window.scrollTo(0, 0)
   if (index.value + 1 >= problems.value.length) {
     props.session.clearModeCheckpoint('magic')
     props.session.recordRoundFinished()
@@ -572,7 +573,6 @@ onUnmounted(() => {
           </div>
 
           <div v-if="solved" class="listen-reveal anim-confetti">
-            <WordPicture :word-id="displayedWord.id" size="md" clickable @tap="speakCurrent(false)" />
             <div class="magic-badge-row">
               <span class="magic-tag">✅ {{ displayedWord.word }}</span>
               <span v-if="session.state.showIpa" class="audio-pill__ipa">{{ displayedWord.ipa }}</span>
@@ -1036,6 +1036,134 @@ onUnmounted(() => {
 @media (max-width: 400px) {
   .choice-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 390px) {
+  .magic-drop-slot {
+    width: 62px;
+    height: 70px;
+    font-size: 1.18rem;
+  }
+}
+
+@media (max-height: 820px) {
+  .magic-card {
+    padding: 12px 14px 14px;
+    gap: 8px;
+  }
+  .magic-scene {
+    gap: 5px;
+  }
+  .tiles-stage {
+    padding-top: 12px;
+  }
+  .zap-arc {
+    top: -16px;
+    height: 48px;
+  }
+  .audio-pill {
+    padding: 5px 12px;
+  }
+  .after-cast {
+    gap: 7px;
+  }
+  .compare-btn {
+    padding: 7px 10px;
+  }
+}
+
+@media (max-height: 700px) {
+  .mode-wrap {
+    gap: 6px;
+  }
+  .magic-card {
+    padding: 9px 10px 10px;
+    gap: 6px;
+  }
+  .magic-prompt {
+    font-size: 0.78rem;
+  }
+  .magic-tag {
+    padding: 3px 10px;
+    font-size: 0.82rem;
+  }
+  .magic-zh {
+    font-size: 0.8rem;
+  }
+  .tiles-stage {
+    padding-top: 8px;
+  }
+  .magic-drop-slot {
+    width: 58px;
+    height: 60px;
+    border-radius: 17px;
+    font-size: 1.1rem;
+  }
+  .magic-drop-slot__sub {
+    font-size: 0.6rem;
+  }
+  .phonics-note {
+    padding: 3px 10px;
+    font-size: 0.74rem;
+  }
+  .audio-pill {
+    padding: 4px 10px;
+  }
+  .audio-pill__btn {
+    font-size: 0.9rem;
+  }
+  .audio-pill__slow {
+    width: 32px;
+    height: 32px;
+    font-size: 0.98rem;
+  }
+  .magic-wand-cta {
+    padding: 6px 14px 6px 8px;
+    font-size: 0.82rem;
+    gap: 7px;
+  }
+  .magic-wand-cta__tile {
+    width: 30px;
+    height: 30px;
+    font-size: 1.2rem;
+  }
+  .compare-row {
+    gap: 8px;
+  }
+  .compare-btn {
+    padding: 5px 8px;
+    border-radius: 15px;
+    flex-direction: row;
+    justify-content: center;
+    gap: 6px;
+  }
+  .compare-btn__word {
+    font-size: 1rem;
+  }
+  .compare-btn__zh {
+    font-size: 0.74rem;
+  }
+  .next-btn {
+    padding: 9px 18px;
+    font-size: 0.9rem;
+  }
+  .listen-title {
+    font-size: 0.95rem;
+  }
+  .choice-grid {
+    gap: 7px;
+  }
+  .listen-card {
+    padding: 8px;
+    gap: 5px;
+    flex-direction: row;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .listen-card :deep(.word-pic--sm) {
+    width: 48px;
+    height: 48px;
   }
 }
 </style>

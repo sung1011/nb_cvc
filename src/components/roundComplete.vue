@@ -144,7 +144,7 @@ onMounted(() => {
         🔄 再来一轮
       </button>
       <button type="button" class="pill-btn pill-btn--gold" @click="emit('atlas')">
-        ⭐ 看词墙勋章
+        🏅 看词墙勋章
       </button>
     </div>
   </div>

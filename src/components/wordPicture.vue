@@ -87,13 +87,35 @@ watch(
 }
 
 .word-pic--md {
-  width: 132px;
-  height: 132px;
+  width: 128px;
+  height: 128px;
 }
 
 .word-pic--lg {
-  width: min(176px, 44vw);
-  height: min(176px, 44vw);
+  width: min(168px, 42vw);
+  height: min(168px, 42vw);
+}
+
+@media (max-height: 820px) {
+  .word-pic--lg {
+    width: min(148px, 40vw);
+    height: min(148px, 40vw);
+  }
+  .word-pic--md {
+    width: 112px;
+    height: 112px;
+  }
+}
+
+@media (max-height: 700px) {
+  .word-pic--lg {
+    width: min(108px, 32vw);
+    height: min(108px, 32vw);
+  }
+  .word-pic--md {
+    width: 88px;
+    height: 88px;
+  }
 }
 
 .word-pic--click {

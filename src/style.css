@@ -11,7 +11,7 @@
   --cream: #e8f3fe;
 
   --ink: #1c2a3a;
-  --muted: #627a94;
+  --muted: #4e6782;
   --outline: #c5dcf0;
   --outline-soft: rgba(43, 114, 196, 0.14);
 
@@ -99,6 +99,13 @@ button {
   border: none;
   background: none;
   color: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(40, 123, 232, 0.55);
+  outline-offset: 2px;
 }
 
 button:disabled {
@@ -293,4 +300,15 @@ button:disabled {
 
 .anim-confetti {
   animation: confettiPop 0.34s cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

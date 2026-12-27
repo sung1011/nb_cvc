@@ -118,4 +118,14 @@ const fillPct = computed(() =>
   color: #fff;
   box-shadow: 0 4px 12px rgba(125, 92, 230, 0.25);
 }
+
+@media (max-height: 700px) {
+  .sky-track {
+    height: 14px;
+  }
+  .stage-pill {
+    padding: 3px 10px;
+    font-size: 0.74rem;
+  }
+}
 </style>

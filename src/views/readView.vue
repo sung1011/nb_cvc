@@ -142,6 +142,7 @@ function playSlowBlend() {
 
 function judge(gotIt: boolean) {
   warmSoundEffects()
+  if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') window.scrollTo(0, 0)
   const w = current.value?.word
   if (!w) return
   if (gotIt) {
@@ -386,5 +387,43 @@ onUnmounted(() => {
   gap: 12px;
   justify-content: center;
   flex-wrap: wrap;
+}
+
+@media (max-height: 700px) {
+  .mode-wrap {
+    gap: 6px;
+  }
+  .read-card {
+    padding: 10px 10px 11px;
+    gap: 6px;
+  }
+  .read-prompt {
+    font-size: 0.84rem;
+  }
+  .tiles-row {
+    padding-top: 2px;
+  }
+  .flip-front {
+    gap: 5px;
+    padding-top: 2px;
+  }
+  .flip-back {
+    gap: 5px;
+    padding-top: 2px;
+  }
+  .back-word {
+    font-size: 1.18rem;
+  }
+  .back-ipa,
+  .back-zh {
+    font-size: 0.82rem;
+  }
+  .judge-bar {
+    gap: 8px;
+  }
+  .judge-bar .pill-btn {
+    padding: 9px 16px;
+    font-size: 0.88rem;
+  }
 }
 </style>
