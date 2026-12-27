@@ -9,6 +9,11 @@ import { preloadWordAssets } from '../logic/mediaPreloader'
 import type { PlayKind } from '../logic/playKind'
 import { buildMagicRound, type MagicProblem } from '../logic/problems'
 import {
+  makeRoundSignature,
+  restoreMagicCheckpoint,
+  serializeMagicCheckpoint,
+} from '../logic/roundCheckpoint'
+import {
   playCorrectChime,
   playMagicZap,
   playSoftNudge,
@@ -74,9 +79,18 @@ const earnedStars = computed(() =>
   missesThisRound.value === 0 ? 3 : missesThisRound.value <= 2 ? 2 : 1,
 )
 
-function startNewRound() {
+function roundSignature() {
+  return makeRoundSignature(
+    props.session.state.activeStages,
+    props.session.state.roundSize,
+    props.session.state.includeExtraWords,
+  )
+}
+
+function startNewRound(clearSaved = true) {
   cancelSeq?.()
   cancelSpeech()
+  if (clearSaved) props.session.clearModeCheckpoint('magic')
   problems.value = buildMagicRound({
     activeStages: props.session.state.activeStages,
     masteredIds: props.session.masteredSet.value,
@@ -89,6 +103,25 @@ function startNewRound() {
   missesThisRound.value = 0
   finished.value = false
   setupCard()
+}
+
+function initOrRestoreRound() {
+  const restored = restoreMagicCheckpoint(
+    props.session.getModeCheckpoint('magic'),
+    roundSignature(),
+  )
+  if (restored) {
+    cancelSeq?.()
+    cancelSpeech()
+    problems.value = restored.problems
+    index.value = restored.index
+    missesThisRound.value = restored.misses
+    finished.value = false
+    setupCard()
+    props.session.announceCheckpointRestored('magic', restored.index + 1, restored.problems.length)
+    return
+  }
+  startNewRound(true)
 }
 
 function resetDragState() {
@@ -289,11 +322,15 @@ function onTapTile(idx: number) {
 function nextCard() {
   warmSoundEffects()
   if (index.value + 1 >= problems.value.length) {
+    props.session.clearModeCheckpoint('magic')
     props.session.recordRoundFinished()
     finished.value = true
     return
   }
   index.value += 1
+  props.session.saveModeCheckpoint(
+    serializeMagicCheckpoint(roundSignature(), index.value, missesThisRound.value, problems.value),
+  )
   setupCard()
 }
 
@@ -315,7 +352,10 @@ watch(
     props.session.state.roundSize,
     props.session.state.includeExtraWords,
   ],
-  startNewRound,
+  (_next, prev) => {
+    if (prev === undefined) initOrRestoreRound()
+    else startNewRound(true)
+  },
   { immediate: true },
 )
 

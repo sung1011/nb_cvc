@@ -13,6 +13,11 @@ import {
   type BlendProblem,
 } from '../logic/problems'
 import {
+  makeRoundSignature,
+  restoreBlendCheckpoint,
+  serializeBlendCheckpoint,
+} from '../logic/roundCheckpoint'
+import {
   playCorrectChime,
   playMagicZap,
   playRailTick,
@@ -57,9 +62,18 @@ const familySiblings = computed<WordEntry[]>(() => {
 })
 const practicedWords = computed<WordEntry[]>(() => problems.value.map((p) => p.word))
 
-function startNewRound() {
+function roundSignature() {
+  return makeRoundSignature(
+    props.session.state.activeStages,
+    props.session.state.roundSize,
+    props.session.state.includeExtraWords,
+  )
+}
+
+function startNewRound(clearSaved = true) {
   cancelSeq?.()
   cancelSpeech()
+  if (clearSaved) props.session.clearModeCheckpoint('blend')
   problems.value = buildBlendRound({
     activeStages: props.session.state.activeStages,
     masteredIds: props.session.masteredSet.value,
@@ -71,6 +85,24 @@ function startNewRound() {
   index.value = 0
   resetCardState()
   finished.value = false
+}
+
+function initOrRestoreRound() {
+  const restored = restoreBlendCheckpoint(
+    props.session.getModeCheckpoint('blend'),
+    roundSignature(),
+  )
+  if (restored) {
+    cancelSeq?.()
+    cancelSpeech()
+    problems.value = restored.problems
+    index.value = restored.index
+    finished.value = false
+    resetCardState()
+    props.session.announceCheckpointRestored('blend', restored.index + 1, restored.problems.length)
+    return
+  }
+  startNewRound(true)
 }
 
 function resetCardState() {
@@ -210,11 +242,15 @@ function onRailPointerUp() {
 function nextCard() {
   warmSoundEffects()
   if (index.value + 1 >= problems.value.length) {
+    props.session.clearModeCheckpoint('blend')
     props.session.recordRoundFinished()
     finished.value = true
     return
   }
   index.value += 1
+  props.session.saveModeCheckpoint(
+    serializeBlendCheckpoint(roundSignature(), index.value, problems.value),
+  )
   resetCardState()
 }
 
@@ -233,7 +269,10 @@ watch(
     props.session.state.roundSize,
     props.session.state.includeExtraWords,
   ],
-  startNewRound,
+  (_next, prev) => {
+    if (prev === undefined) initOrRestoreRound()
+    else startNewRound(true)
+  },
   { immediate: true },
 )
 

@@ -10,6 +10,11 @@ import { preloadWordAssets } from '../logic/mediaPreloader'
 import type { PlayKind } from '../logic/playKind'
 import { buildSpellRound, type BuilderTile, type SpellProblem } from '../logic/problems'
 import {
+  makeRoundSignature,
+  restoreSpellCheckpoint,
+  serializeSpellCheckpoint,
+} from '../logic/roundCheckpoint'
+import {
   playCorrectChime,
   playMagicZap,
   playSoftNudge,
@@ -64,9 +69,18 @@ const progressBadgeLabel = computed(() => {
 const practicedWords = computed<WordEntry[]>(() => problems.value.map((p) => p.word))
 const earnedStars = computed(() => (totalMisses.value === 0 ? 3 : totalMisses.value <= 2 ? 2 : 1))
 
-function startNewRound() {
+function roundSignature() {
+  return makeRoundSignature(
+    props.session.state.activeStages,
+    props.session.state.roundSize,
+    props.session.state.includeExtraWords,
+  )
+}
+
+function startNewRound(clearSaved = true) {
   cancelSeq?.()
   cancelSpeech()
+  if (clearSaved) props.session.clearModeCheckpoint('spell')
   problems.value = buildSpellRound({
     activeStages: props.session.state.activeStages,
     masteredIds: props.session.masteredSet.value,
@@ -79,6 +93,27 @@ function startNewRound() {
   totalMisses.value = 0
   finished.value = false
   setupCard()
+}
+
+function initOrRestoreRound() {
+  const restored = restoreSpellCheckpoint(
+    props.session.getModeCheckpoint('spell'),
+    roundSignature(),
+    props.session.state.activeStages,
+    props.session.state.includeExtraWords,
+  )
+  if (restored) {
+    cancelSeq?.()
+    cancelSpeech()
+    problems.value = restored.problems
+    index.value = restored.index
+    totalMisses.value = restored.misses
+    finished.value = false
+    setupCard()
+    props.session.announceCheckpointRestored('spell', restored.index + 1, restored.problems.length)
+    return
+  }
+  startNewRound(true)
 }
 
 function setupCard() {
@@ -226,11 +261,15 @@ function isHintedTile(tile: BuilderTile): boolean {
 function nextCard() {
   warmSoundEffects()
   if (index.value + 1 >= problems.value.length) {
+    props.session.clearModeCheckpoint('spell')
     props.session.recordRoundFinished()
     finished.value = true
     return
   }
   index.value += 1
+  props.session.saveModeCheckpoint(
+    serializeSpellCheckpoint(roundSignature(), index.value, totalMisses.value, problems.value),
+  )
   setupCard()
 }
 
@@ -251,7 +290,10 @@ watch(
     props.session.state.roundSize,
     props.session.state.includeExtraWords,
   ],
-  startNewRound,
+  (_next, prev) => {
+    if (prev === undefined) initOrRestoreRound()
+    else startNewRound(true)
+  },
   { immediate: true },
 )
 

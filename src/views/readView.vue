@@ -9,6 +9,11 @@ import { STAGES, type WordEntry } from '../data/wordBank'
 import { preloadWordAssets } from '../logic/mediaPreloader'
 import { buildReadRound, type ReadProblem } from '../logic/problems'
 import {
+  makeRoundSignature,
+  restoreReadCheckpoint,
+  serializeReadCheckpoint,
+} from '../logic/roundCheckpoint'
+import {
   playCorrectChime,
   playMagicZap,
   playTileTap,
@@ -43,9 +48,18 @@ const stageMeta = computed(() => {
 const practicedWords = computed<WordEntry[]>(() => problems.value.map((p) => p.word))
 const earnedStars = computed(() => (reviewCount.value === 0 ? 3 : reviewCount.value <= 2 ? 2 : 1))
 
-function startNewRound() {
+function roundSignature() {
+  return makeRoundSignature(
+    props.session.state.activeStages,
+    props.session.state.roundSize,
+    props.session.state.includeExtraWords,
+  )
+}
+
+function startNewRound(clearSaved = true) {
   cancelSeq?.()
   cancelSpeech()
+  if (clearSaved) props.session.clearModeCheckpoint('read')
   problems.value = buildReadRound({
     activeStages: props.session.state.activeStages,
     masteredIds: props.session.masteredSet.value,
@@ -60,6 +74,27 @@ function startNewRound() {
   activeTileIdx.value = -1
   finished.value = false
   preloadWordAssets([problems.value[0]?.word, problems.value[1]?.word])
+}
+
+function initOrRestoreRound() {
+  const restored = restoreReadCheckpoint(
+    props.session.getModeCheckpoint('read'),
+    roundSignature(),
+  )
+  if (restored) {
+    cancelSeq?.()
+    cancelSpeech()
+    problems.value = restored.problems
+    index.value = restored.index
+    reviewCount.value = restored.reviewCount
+    flipped.value = false
+    activeTileIdx.value = -1
+    finished.value = false
+    preloadWordAssets([problems.value[index.value]?.word, problems.value[index.value + 1]?.word])
+    props.session.announceCheckpointRestored('read', restored.index + 1, restored.problems.length)
+    return
+  }
+  startNewRound(true)
 }
 
 function flipToVerify() {
@@ -117,6 +152,7 @@ function judge(gotIt: boolean) {
   }
   props.session.recordOutcome(w.id, gotIt, 'read')
   if (index.value + 1 >= problems.value.length) {
+    props.session.clearModeCheckpoint('read')
     props.session.recordRoundFinished()
     finished.value = true
     return
@@ -124,6 +160,9 @@ function judge(gotIt: boolean) {
   cancelSeq?.()
   cancelSpeech()
   index.value += 1
+  props.session.saveModeCheckpoint(
+    serializeReadCheckpoint(roundSignature(), index.value, reviewCount.value, problems.value),
+  )
   flipped.value = false
   activeTileIdx.value = -1
   preloadWordAssets([problems.value[index.value]?.word, problems.value[index.value + 1]?.word])
@@ -149,7 +188,10 @@ watch(
     props.session.state.roundSize,
     props.session.state.includeExtraWords,
   ],
-  startNewRound,
+  (_next, prev) => {
+    if (prev === undefined) initOrRestoreRound()
+    else startNewRound(true)
+  },
   { immediate: true },
 )
 

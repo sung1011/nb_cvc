@@ -63,4 +63,26 @@ describe('appSession state management & persistence', () => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ activeMode: 'family' }))
     expect(createAppSession().state.activeMode).toBe('blend')
   })
+
+  it('persists mid-round checkpoints across session reloads and clears them on finish', () => {
+    const s1 = createAppSession()
+    s1.saveModeCheckpoint({
+      mode: 'blend',
+      signature: '1,2,3,4,5,6,7|5|core',
+      index: 2,
+      wordIds: ['cat', 'dog', 'hop', 'hope', 'sun'],
+    })
+    expect(s1.state.modeProgress.blend).toBe(2)
+
+    const s2 = createAppSession()
+    const restored = s2.getModeCheckpoint('blend')
+    expect(restored?.mode).toBe('blend')
+    expect(restored?.index).toBe(2)
+    expect(s2.state.modeProgress.blend).toBe(2)
+
+    s2.clearModeCheckpoint('blend')
+    expect(s2.getModeCheckpoint('blend')).toBeUndefined()
+    expect(s2.state.modeProgress.blend).toBe(0)
+    expect(createAppSession().getModeCheckpoint('blend')).toBeUndefined()
+  })
 })

@@ -272,74 +272,125 @@ const CONFUSABLE_CONSONANTS: Record<string, readonly string[]> = {
   x: ['s', 'z', 'k'],
 }
 
+export function createVowelProblemForWord(
+  word: WordEntry,
+  activeStages: readonly StageId[],
+  idx: number,
+  includeExtra = true,
+): VowelProblem {
+  const stageWords = getWordsForStages(activeStages, includeExtra).filter((w) => w.kind === 'cvc')
+  const fallbackCvc = WORD_BANK.filter(
+    (w) => w.kind === 'cvc' && (includeExtra || w.tier === 'core'),
+  )
+  const cvcPool = stageWords.length >= 3 ? stageWords : fallbackCvc
+  const activeVowels = new Set(cvcPool.map((w) => w.vowel))
+  const choiceCount = activeVowels.size <= 2 ? 3 : activeVowels.size === 3 ? 4 : 5
+
+  const neighbors: WordEntry[] = []
+  for (const group of VOWEL_MINIMAL_SETS) {
+    if (!group.includes(word.id)) continue
+    for (const id of group) {
+      if (id !== word.id && WORD_BY_ID[id]) neighbors.push(WORD_BY_ID[id]!)
+    }
+    break
+  }
+
+  const chosen = new Set<VowelLetter>([word.vowel])
+  for (const n of neighbors) {
+    if (chosen.size < choiceCount) chosen.add(n.vowel)
+  }
+  for (const v of CONFUSABLE_VOWELS[word.vowel]) {
+    if (chosen.size < choiceCount) chosen.add(v)
+  }
+  for (const v of VOWEL_LETTERS) {
+    if (chosen.size < choiceCount) chosen.add(v)
+  }
+  const ordered = VOWEL_LETTERS.filter((v) => chosen.has(v))
+  return {
+    id: `vowel-${word.id}-${idx}`,
+    word,
+    choices: ordered,
+    neighbors,
+  }
+}
+
+export function createBuildProblemForWord(
+  word: WordEntry,
+  activeStages: readonly StageId[],
+  idx: number,
+  rng: () => number = Math.random,
+): BuildProblem {
+  const slots = [...word.word.toLowerCase()]
+  const tray: BuilderTile[] = slots.map((ch, sIdx) => ({
+    id: `req-${idx}-${sIdx}-${ch}`,
+    letter: ch,
+    isVowel: 'aeiou'.includes(ch) && !(word.kind === 'cvce' && sIdx === 3),
+    isSilentE: word.kind === 'cvce' && sIdx === 3,
+    phoneme: word.tiles[sIdx]?.phoneme ?? null,
+  }))
+
+  // Add 2 smart distractors (1 confusable vowel + 1 confusable consonant)
+  const used = new Set(slots)
+  const vowelDist: VowelLetter = CONFUSABLE_VOWELS[word.vowel].find((v) => !used.has(v)) ?? 'e'
+  tray.push({
+    id: `dist-v-${idx}-${vowelDist}`,
+    letter: vowelDist,
+    isVowel: true,
+    isSilentE: false,
+    phoneme: SHORT_VOWEL_KEY[vowelDist],
+  })
+  used.add(vowelDist)
+
+  const c1 = slots[0] ?? 't'
+  const c2 = slots[2] ?? 'p'
+  const candCons = [
+    ...(CONFUSABLE_CONSONANTS[c1] ?? []),
+    ...(CONFUSABLE_CONSONANTS[c2] ?? []),
+    'm',
+    's',
+    't',
+    'b',
+    'p',
+  ]
+  const consDist = candCons.find((c) => !used.has(c)) ?? 's'
+  tray.push({
+    id: `dist-c-${idx}-${consDist}`,
+    letter: consDist,
+    isVowel: false,
+    isSilentE: false,
+    phoneme: consDist as PhonemeKey,
+  })
+
+  // For CVC words that have a Magic E pair when Magic E stages are active, occasionally add decoy silent 'e'
+  if (
+    word.kind === 'cvc' &&
+    word.magicPairId &&
+    (activeStages.includes(6) || activeStages.includes(7)) &&
+    !used.has('e')
+  ) {
+    tray.push({
+      id: `dist-e-${idx}`,
+      letter: 'e',
+      isVowel: false,
+      isSilentE: true,
+      phoneme: null,
+    })
+  }
+
+  return {
+    id: `build-${word.id}-${idx}`,
+    word,
+    slots,
+    tray: shuffle(tray, rng),
+  }
+}
+
 export function buildTileBuildRound(ctx: SelectionContext): BuildProblem[] {
   const rng = ctx.rng ?? Math.random
   const pool = getWordsForStages(ctx.activeStages, ctx.includeExtra !== false)
-  return selectRoundWords(pool, ctx).map((word, idx) => {
-    const slots = [...word.word.toLowerCase()]
-    const tray: BuilderTile[] = slots.map((ch, sIdx) => ({
-      id: `req-${idx}-${sIdx}-${ch}`,
-      letter: ch,
-      isVowel: 'aeiou'.includes(ch) && !(word.kind === 'cvce' && sIdx === 3),
-      isSilentE: word.kind === 'cvce' && sIdx === 3,
-      phoneme: word.tiles[sIdx]?.phoneme ?? null,
-    }))
-
-    // Add 2 smart distractors (1 confusable vowel + 1 confusable consonant)
-    const used = new Set(slots)
-    const vowelDist: VowelLetter = CONFUSABLE_VOWELS[word.vowel].find((v) => !used.has(v)) ?? 'e'
-    tray.push({
-      id: `dist-v-${idx}-${vowelDist}`,
-      letter: vowelDist,
-      isVowel: true,
-      isSilentE: false,
-      phoneme: SHORT_VOWEL_KEY[vowelDist],
-    })
-    used.add(vowelDist)
-
-    const c1 = slots[0] ?? 't'
-    const c2 = slots[2] ?? 'p'
-    const candCons = [
-      ...(CONFUSABLE_CONSONANTS[c1] ?? []),
-      ...(CONFUSABLE_CONSONANTS[c2] ?? []),
-      'm',
-      's',
-      't',
-      'b',
-      'p',
-    ]
-    const consDist = candCons.find((c) => !used.has(c)) ?? 's'
-    tray.push({
-      id: `dist-c-${idx}-${consDist}`,
-      letter: consDist,
-      isVowel: false,
-      isSilentE: false,
-      phoneme: consDist as PhonemeKey,
-    })
-
-    // For CVC words that have a Magic E pair when Magic E stages are active, occasionally add decoy silent 'e'
-    if (
-      word.kind === 'cvc' &&
-      word.magicPairId &&
-      (ctx.activeStages.includes(6) || ctx.activeStages.includes(7)) &&
-      !used.has('e')
-    ) {
-      tray.push({
-        id: `dist-e-${idx}`,
-        letter: 'e',
-        isVowel: false,
-        isSilentE: true,
-        phoneme: null,
-      })
-    }
-
-    return {
-      id: `build-${word.id}-${idx}`,
-      word,
-      slots,
-      tray: shuffle(tray, rng),
-    }
-  })
+  return selectRoundWords(pool, ctx).map((word, idx) =>
+    createBuildProblemForWord(word, ctx.activeStages, idx, rng),
+  )
 }
 
 // ======================= 5. Word Family Wheel & Sort =======================

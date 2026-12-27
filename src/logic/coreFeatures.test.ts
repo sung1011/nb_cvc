@@ -1,9 +1,26 @@
 import { describe, expect, it } from 'vitest'
 import { compareSemver } from './appVersion'
+import {
+  classifyRecorderError,
+  detectAppleWebKit,
+  pickPreferredAudioMimeType,
+} from './audioRecorder'
 import { advanceDailyQuest, computeStreakDays, createDailyQuest } from './dailyQuest'
 import { computePhonicsDiagnostics, findWeakestSkill } from './phonicsStats'
+import { buildBlendRound, buildMagicRound, buildReadRound, buildSpellRound } from './problems'
 import { decodeBackup, encodeBackup } from './progressBackup'
 import { AWAY_RESET_MS, tickRestClock } from './restReminder'
+import {
+  makeRoundSignature,
+  restoreBlendCheckpoint,
+  restoreMagicCheckpoint,
+  restoreReadCheckpoint,
+  restoreSpellCheckpoint,
+  serializeBlendCheckpoint,
+  serializeMagicCheckpoint,
+  serializeReadCheckpoint,
+  serializeSpellCheckpoint,
+} from './roundCheckpoint'
 import {
   addDays,
   getDueWordIds,
@@ -123,5 +140,75 @@ describe('SRS spaced review, daily quests, rest reminder, backup, and semver', (
     expect(shortE?.status).toBe('weak')
     expect(magicE?.accuracyPct).toBe(75)
     expect(findWeakestSkill(reports)?.id).toBe('short_e')
+  })
+
+  it('negotiates audio/mp4 first on iOS Safari / Apple WebKit and classifies recorder permission errors', () => {
+    const iosUa =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
+    const chromeUa =
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36'
+
+    expect(detectAppleWebKit(iosUa)).toBe(true)
+    expect(detectAppleWebKit(chromeUa)).toBe(false)
+
+    // Both webm and mp4 supported -> iOS picks mp4, Chrome picks webm
+    const bothSupported = (m: string) => m === 'audio/mp4' || m === 'audio/webm;codecs=opus'
+    expect(pickPreferredAudioMimeType(bothSupported, iosUa)).toBe('audio/mp4')
+    expect(pickPreferredAudioMimeType(bothSupported, chromeUa)).toBe('audio/webm;codecs=opus')
+    expect(pickPreferredAudioMimeType(() => false, iosUa)).toBe('')
+
+    expect(classifyRecorderError(null, { isSecureContext: false })).toContain('HTTPS')
+    expect(
+      classifyRecorderError({ name: 'NotAllowedError' }, { isStandaloneIos: true }),
+    ).toContain('系统设置')
+    expect(
+      classifyRecorderError({ name: 'NotAllowedError' }, { isStandaloneIos: false }),
+    ).toContain('未开启麦克风权限')
+    expect(classifyRecorderError({ name: 'NotFoundError' })).toContain('未检测到麦克风')
+    expect(classifyRecorderError({ name: 'NotReadableError' })).toContain('占用')
+  })
+
+  it('serializes and restores mid-round checkpoints across all 4 modes and rejects mismatched signatures', () => {
+    const stages = [1, 2, 3, 4, 5, 6, 7] as const
+    const sig = makeRoundSignature(stages, 5, false)
+    const opts = {
+      activeStages: [...stages],
+      masteredIds: new Set<string>(),
+      focusIds: [],
+      dueIds: [],
+      count: 5,
+      includeExtra: false,
+    }
+
+    const blend = buildBlendRound(opts)
+    const blendCp = serializeBlendCheckpoint(sig, 2, blend)
+    const blendRestored = restoreBlendCheckpoint(blendCp, sig)
+    expect(blendRestored?.index).toBe(2)
+    expect(blendRestored?.problems.map((p) => p.word.id)).toEqual(blend.map((p) => p.word.id))
+    expect(restoreBlendCheckpoint(blendCp, makeRoundSignature(stages, 10, false))).toBeNull()
+
+    const magic = buildMagicRound(opts)
+    const magicCp = serializeMagicCheckpoint(sig, 3, 1, magic)
+    const magicRestored = restoreMagicCheckpoint(magicCp, sig)
+    expect(magicRestored?.index).toBe(3)
+    expect(magicRestored?.misses).toBe(1)
+    expect(magicRestored?.problems[3]?.pair.id).toBe(magic[3]?.pair.id)
+    expect(magicRestored?.problems[3]?.promptMode).toBe(magic[3]?.promptMode)
+
+    const spell = buildSpellRound(opts)
+    const spellCp = serializeSpellCheckpoint(sig, 2, 2, spell)
+    const spellRestored = restoreSpellCheckpoint(spellCp, sig, stages, false)
+    expect(spellRestored?.index).toBe(2)
+    expect(spellRestored?.misses).toBe(2)
+    expect(spellRestored?.problems.map((p) => `${p.kind}:${p.word.id}`)).toEqual(
+      spell.map((p) => `${p.kind}:${p.word.id}`),
+    )
+
+    const read = buildReadRound(opts)
+    const readCp = serializeReadCheckpoint(sig, 1, 1, read)
+    const readRestored = restoreReadCheckpoint(readCp, sig)
+    expect(readRestored?.index).toBe(1)
+    expect(readRestored?.reviewCount).toBe(1)
+    expect(readRestored?.problems.map((p) => p.word.id)).toEqual(read.map((p) => p.word.id))
   })
 })

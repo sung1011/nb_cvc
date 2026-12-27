@@ -170,4 +170,55 @@ describe('App mount, 4-step progressive navigation, and URL deep-linking tests',
     app.unmount()
     root.remove()
   })
+
+  it('resumes seamlessly at question 3 after a simulated page reload and clears checkpoint on round completion', async () => {
+    const root1 = document.createElement('div')
+    document.body.appendChild(root1)
+    const app1 = createApp(App)
+    app1.mount(root1)
+    await nextTick()
+
+    // Advance from Q1 -> Q2 -> Q3 using Enter (reveal + next x2)
+    for (let i = 0; i < 2; i += 1) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      await nextTick()
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      await nextTick()
+    }
+
+    const q3WordOnFirstMount = Array.from(root1.querySelectorAll('.tile__letter'))
+      .map((el) => el.textContent?.trim() ?? '')
+      .join('')
+    expect(q3WordOnFirstMount.length).toBeGreaterThanOrEqual(3)
+
+    app1.unmount()
+    root1.remove()
+
+    // Simulate full browser reload with a brand-new App instance
+    const root2 = document.createElement('div')
+    document.body.appendChild(root2)
+    const app2 = createApp(App)
+    app2.mount(root2)
+    await nextTick()
+
+    const q3WordAfterReload = Array.from(root2.querySelectorAll('.tile__letter'))
+      .map((el) => el.textContent?.trim() ?? '')
+      .join('')
+    expect(q3WordAfterReload).toBe(q3WordOnFirstMount)
+    expect(root2.textContent).toContain('已恢复上次进度（第 3/5 题）')
+
+    // Finish remaining 3 questions (Q3, Q4, Q5) -> checkpoint clears on completion
+    for (let i = 0; i < 3; i += 1) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      await nextTick()
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      await nextTick()
+    }
+    expect(root2.querySelector('.sentence-card')).not.toBeNull()
+    const persisted = JSON.parse(window.localStorage.getItem('nbCvc.v1') ?? '{}')
+    expect(persisted.modeCheckpoints?.blend).toBeUndefined()
+
+    app2.unmount()
+    root2.remove()
+  })
 })

@@ -22,6 +22,7 @@ import {
   type BackupPayload,
 } from '../logic/progressBackup'
 import type { RestLimitMinutes } from '../logic/restReminder'
+import type { CheckpointMap, ModeCheckpoint } from '../logic/roundCheckpoint'
 import { setEffectsMuted } from '../logic/soundEffects'
 import {
   formatLocalDate,
@@ -60,8 +61,10 @@ export interface PersistedState {
   stampDays: string[]
   totalSolved: number
   roundsDone: number
-  /** Per-mode round index saved so switching tabs doesn't lose progress */
+  /** Per-mode round index saved so reload/tab-switch knows where the child stopped */
   modeProgress: Record<PlayKind, number>
+  /** Serializable per-mode mid-round checkpoints for lossless resume after page reload */
+  modeCheckpoints: CheckpointMap
 }
 
 function defaultState(): PersistedState {
@@ -91,7 +94,29 @@ function defaultState(): PersistedState {
       spell: 0,
       read: 0,
     },
+    modeCheckpoints: {},
   }
+}
+
+function sanitizeCheckpoints(raw: unknown): CheckpointMap {
+  if (!raw || typeof raw !== 'object') return {}
+  const out: CheckpointMap = {}
+  const modes: PlayKind[] = ['blend', 'magic', 'spell', 'read']
+  for (const mode of modes) {
+    const entry = (raw as Record<string, unknown>)[mode]
+    if (!entry || typeof entry !== 'object') continue
+    const candidate = entry as Partial<ModeCheckpoint>
+    if (
+      candidate.mode === mode &&
+      typeof candidate.signature === 'string' &&
+      typeof candidate.index === 'number' &&
+      Number.isFinite(candidate.index) &&
+      candidate.index > 0
+    ) {
+      out[mode] = candidate as ModeCheckpoint
+    }
+  }
+  return out
 }
 
 function loadPersisted(): PersistedState {
@@ -131,6 +156,7 @@ function loadPersisted(): PersistedState {
     }
 
     const rawProg = (parsed.modeProgress ?? {}) as Partial<Record<string, number>>
+    const modeCheckpoints = sanitizeCheckpoints(parsed.modeCheckpoints)
 
     return {
       activeMode: normalizeLegacyPlayKind(parsed.activeMode ?? base.activeMode),
@@ -165,6 +191,7 @@ function loadPersisted(): PersistedState {
         spell: typeof rawProg.spell === 'number' ? rawProg.spell : 0,
         read: typeof rawProg.read === 'number' ? rawProg.read : 0,
       },
+      modeCheckpoints,
     }
   } catch {
     return base
@@ -214,18 +241,21 @@ export function createAppSession() {
   setSpeechMuted(state.muted)
   setEffectsMuted(state.muted)
 
+  function persistStateNow() {
+    if (typeof window === 'undefined') return
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state }))
+    } catch {
+      /* ignore */
+    }
+  }
+
   watch(
     () => ({ ...state }),
     (val) => {
       setSpeechMuted(val.muted)
       setEffectsMuted(val.muted)
-      if (typeof window !== 'undefined') {
-        try {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(val))
-        } catch {
-          /* ignore */
-        }
-      }
+      persistStateNow()
     },
     { deep: true },
   )
@@ -434,6 +464,38 @@ export function createAppSession() {
     return encodeBackup(payload)
   }
 
+  const announcedResume = new Set<PlayKind>()
+
+  function getModeCheckpoint(mode: PlayKind): ModeCheckpoint | undefined {
+    return state.modeCheckpoints[mode]
+  }
+
+  function saveModeCheckpoint(cp: ModeCheckpoint): void {
+    announcedResume.add(cp.mode)
+    state.modeProgress[cp.mode] = cp.index
+    state.modeCheckpoints = {
+      ...state.modeCheckpoints,
+      [cp.mode]: cp,
+    }
+    persistStateNow()
+  }
+
+  function clearModeCheckpoint(mode: PlayKind): void {
+    state.modeProgress[mode] = 0
+    if (mode in state.modeCheckpoints) {
+      const next: CheckpointMap = { ...state.modeCheckpoints }
+      delete next[mode]
+      state.modeCheckpoints = next
+    }
+    persistStateNow()
+  }
+
+  function announceCheckpointRestored(mode: PlayKind, questionNum: number, total: number): void {
+    if (announcedResume.has(mode)) return
+    announcedResume.add(mode)
+    showToast(`📌 已恢复上次进度（第 ${questionNum}/${total} 题）`)
+  }
+
   function importBackupCode(code: string): boolean {
     const decoded = decodeBackup(code)
     if (!decoded) return false
@@ -452,6 +514,9 @@ export function createAppSession() {
     state.stampDays = decoded.stampDays
     state.totalSolved = decoded.totalSolved
     state.roundsDone = decoded.roundsDone
+    state.modeProgress = { blend: 0, magic: 0, spell: 0, read: 0 }
+    state.modeCheckpoints = {}
+    announcedResume.clear()
     showToast('进度已从备份码成功恢复！')
     return true
   }
@@ -459,6 +524,7 @@ export function createAppSession() {
   function resetAllProgress(): void {
     const fresh = defaultState()
     Object.assign(state, fresh)
+    announcedResume.clear()
     screen.unlockedBadge = null
     screen.pendingBadges = []
     showToast('已重置本机学习进度')
@@ -483,6 +549,10 @@ export function createAppSession() {
     ensureTodayQuest,
     recordOutcome,
     recordRoundFinished,
+    getModeCheckpoint,
+    saveModeCheckpoint,
+    clearModeCheckpoint,
+    announceCheckpointRestored,
     dismissBadgeModal,
     dismissStampModal,
     toggleStage,
