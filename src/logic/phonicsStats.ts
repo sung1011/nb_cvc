@@ -25,11 +25,11 @@ const SKILL_DEFS: readonly {
   stages: readonly StageId[]
   recommendedMode: PlayKind
 }[] = [
-  { id: 'short_a', labelZh: '短音 a', ipaHint: '/æ/', stages: [1], recommendedMode: 'vowel' },
-  { id: 'short_e', labelZh: '短音 e', ipaHint: '/ɛ/', stages: [5], recommendedMode: 'vowel' },
-  { id: 'short_i', labelZh: '短音 i', ipaHint: '/ɪ/', stages: [2], recommendedMode: 'vowel' },
-  { id: 'short_o', labelZh: '短音 o', ipaHint: '/ɑː/', stages: [3], recommendedMode: 'vowel' },
-  { id: 'short_u', labelZh: '短音 u', ipaHint: '/ʌ/', stages: [4], recommendedMode: 'vowel' },
+  { id: 'short_a', labelZh: '短音 a', ipaHint: '/æ/', stages: [1], recommendedMode: 'spell' },
+  { id: 'short_e', labelZh: '短音 e', ipaHint: '/ɛ/', stages: [5], recommendedMode: 'spell' },
+  { id: 'short_i', labelZh: '短音 i', ipaHint: '/ɪ/', stages: [2], recommendedMode: 'spell' },
+  { id: 'short_o', labelZh: '短音 o', ipaHint: '/ɑː/', stages: [3], recommendedMode: 'spell' },
+  { id: 'short_u', labelZh: '短音 u', ipaHint: '/ʌ/', stages: [4], recommendedMode: 'spell' },
   { id: 'magic_e', labelZh: '魔法 E', ipaHint: 'a_e…u_e', stages: [6, 7], recommendedMode: 'magic' },
 ]
 

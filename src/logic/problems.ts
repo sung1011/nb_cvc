@@ -452,3 +452,58 @@ export function buildReadRound(ctx: SelectionContext): ReadProblem[] {
     word,
   }))
 }
+
+// ======================= Unified Step 1 Rhyming Siblings & Step 3 Listen & Spell =======================
+export function getWordFamilySiblings(
+  word: WordEntry,
+  includeExtra = true,
+  limit = 3,
+): WordEntry[] {
+  return WORD_BANK.filter(
+    (w) =>
+      w.id !== word.id &&
+      w.rime === word.rime &&
+      (includeExtra || w.tier === 'core'),
+  ).slice(0, limit)
+}
+
+export type SpellProblem =
+  | ({ kind: 'vowel' } & VowelProblem)
+  | ({ kind: 'build' } & BuildProblem)
+
+/**
+ * Step 3 (③ 听音拼词): Progressive round combining Vowel Ears warm-up (fill middle short vowel)
+ * followed by full-word Tile Builder (spell the whole word with magnetic tiles).
+ * - If activeStages contain short-vowel stages (1-5): ~40% vowel fill first, then ~60% full tile build (unique words!).
+ * - If activeStages are Magic-E-only (6-7): 100% full tile build so every card stays inside selected stages!
+ */
+export function buildSpellRound(ctx: SelectionContext): SpellProblem[] {
+  const hasShortStage = ctx.activeStages.some((s) => s <= 5)
+  const vowelCount = hasShortStage ? Math.max(1, Math.floor(ctx.count * 0.4)) : 0
+  const buildCount = Math.max(0, ctx.count - vowelCount)
+
+  const vowelItems: SpellProblem[] =
+    vowelCount > 0
+      ? buildVowelRound({ ...ctx, count: vowelCount }).map((p) => ({
+          ...p,
+          kind: 'vowel' as const,
+        }))
+      : []
+
+  const usedIds = new Set(vowelItems.map((p) => p.word.id))
+  const buildItems: SpellProblem[] =
+    buildCount > 0
+      ? buildTileBuildRound({
+          ...ctx,
+          count: buildCount + usedIds.size,
+        })
+          .filter((p) => !usedIds.has(p.word.id))
+          .slice(0, buildCount)
+          .map((p) => ({
+            ...p,
+            kind: 'build' as const,
+          }))
+      : []
+
+  return [...vowelItems, ...buildItems]
+}

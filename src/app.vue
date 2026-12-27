@@ -19,12 +19,10 @@ import { parseUrlTarget, syncBrowserUrl, type UrlTarget } from './logic/urlRoute
 import { createAppSession } from './session/appSession'
 import AtlasView from './views/atlasView.vue'
 import BlendView from './views/blendView.vue'
-import BuildView from './views/buildView.vue'
-import FamilyView from './views/familyView.vue'
 import MagicEView from './views/magicEView.vue'
 import ReadView from './views/readView.vue'
 import SettingsView from './views/settingsView.vue'
-import VowelView from './views/vowelView.vue'
+import SpellView from './views/spellView.vue'
 
 const session = createAppSession()
 const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.0'
@@ -62,12 +60,8 @@ const activeComponent = computed(() => {
   switch (session.state.activeMode) {
     case 'magic':
       return MagicEView
-    case 'vowel':
-      return VowelView
-    case 'build':
-      return BuildView
-    case 'family':
-      return FamilyView
+    case 'spell':
+      return SpellView
     case 'read':
       return ReadView
     case 'blend':
@@ -219,7 +213,7 @@ onUnmounted(() => {
         <span class="brand-badge__cn">一起拼</span>
       </button>
 
-      <nav class="mode-tabs" aria-label="玩法切换">
+      <nav class="mode-tabs" aria-label="4 步学习主线">
         <button
           v-for="m in PLAY_MODES"
           :key="m.id"
@@ -233,7 +227,10 @@ onUnmounted(() => {
           :title="`${m.titleZh} · ${m.subtitleZh}`"
           @click="selectMode(m.id)"
         >
-          <span class="mode-tab__icon">{{ m.icon }}</span>
+          <span class="mode-tab__top">
+            <span class="mode-tab__step">{{ m.step }}</span>
+            <span class="mode-tab__icon">{{ m.icon }}</span>
+          </span>
           <span class="mode-tab__label">{{ m.shortTitle }}</span>
         </button>
       </nav>
@@ -288,7 +285,12 @@ onUnmounted(() => {
       <template v-if="session.screen.current === 'play'">
         <DailyQuestBar :quest="session.state.dailyQuest" @jump="selectMode($event)" />
         <KeepAlive>
-          <component :is="activeComponent" :session="session" @open-atlas="openAtlas()" />
+          <component
+            :is="activeComponent"
+            :session="session"
+            @open-atlas="openAtlas()"
+            @go-mode="selectMode($event)"
+          />
         </KeepAlive>
       </template>
 
@@ -493,8 +495,8 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 48px;
-  padding: 6px 8px;
+  min-width: 68px;
+  padding: 6px 12px;
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.95);
   border: 1.5px solid rgba(255, 255, 255, 0.95);
@@ -511,13 +513,37 @@ onUnmounted(() => {
   transform: translateY(2px) scale(0.97);
 }
 
+.mode-tab__top {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mode-tab__step {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #eaf3fc;
+  color: var(--muted);
+  font-size: 0.65rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mode-tab--active .mode-tab__step {
+  background: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
 .mode-tab__icon {
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   line-height: 1.1;
 }
 
 .mode-tab__label {
-  font-size: 0.66rem;
+  font-size: 0.72rem;
   font-weight: 700;
   margin-top: 2px;
 }

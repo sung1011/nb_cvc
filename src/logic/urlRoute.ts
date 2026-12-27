@@ -7,23 +7,30 @@ export type UrlTarget =
 const VALID_MODES = new Set<string>(PLAY_MODES.map((m) => m.id))
 
 const MODE_ALIASES: Record<string, PlayKind | 'atlas'> = {
+  // Step 1: Blend & Rhymes (also keeps legacy ?mode=family links working!)
   blend: 'blend',
   rail: 'blend',
+  family: 'blend',
+  families: 'blend',
+  wheel: 'blend',
+  // Step 2: Magic E
   magic: 'magic',
   'magic-e': 'magic',
   magice: 'magic',
   silente: 'magic',
   'silent-e': 'magic',
-  vowel: 'vowel',
-  vowels: 'vowel',
-  build: 'build',
-  builder: 'build',
-  tiles: 'build',
-  family: 'family',
-  families: 'family',
-  wheel: 'family',
+  // Step 3: Listen & Spell (also keeps legacy ?mode=vowel and ?mode=build links working!)
+  spell: 'spell',
+  listen: 'spell',
+  vowel: 'spell',
+  vowels: 'spell',
+  build: 'spell',
+  builder: 'spell',
+  tiles: 'spell',
+  // Step 4: Read & Echo
   read: 'read',
   echo: 'read',
+  // Atlas
   atlas: 'atlas',
   words: 'atlas',
   badges: 'atlas',

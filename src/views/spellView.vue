@@ -4,8 +4,10 @@ import LetterTile from '../components/letterTile.vue'
 import ProgressBeads from '../components/progressBeads.vue'
 import RoundComplete from '../components/roundComplete.vue'
 import WordPicture from '../components/wordPicture.vue'
+import { PHONEMES, SHORT_VOWEL_KEY, type VowelLetter } from '../data/phonemes'
 import { STAGES, type WordEntry } from '../data/wordBank'
-import { buildTileBuildRound, type BuildProblem, type BuilderTile } from '../logic/problems'
+import type { PlayKind } from '../logic/playKind'
+import { buildSpellRound, type BuilderTile, type SpellProblem } from '../logic/problems'
 import {
   playCorrectChime,
   playMagicZap,
@@ -22,17 +24,24 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   openAtlas: []
+  goMode: [mode: PlayKind]
 }>()
 
-const problems = ref<BuildProblem[]>([])
+const problems = ref<SpellProblem[]>([])
 const index = ref(0)
+const solved = ref(false)
+const finished = ref(false)
+const totalMisses = ref(0)
+
+// Vowel-fill sub-state (warm-up)
+const wrongVowel = ref<'' | VowelLetter>('')
+const wrongVowelCount = ref(0)
+
+// Full-word tile-builder sub-state (level-up)
 const placed = ref<BuilderTile[]>([])
 const wrongTileId = ref('')
 const missesOnSlot = ref(0)
 const cardHadMiss = ref(false)
-const totalMisses = ref(0)
-const solved = ref(false)
-const finished = ref(false)
 
 let cancelSeq: (() => void) | null = null
 
@@ -42,13 +51,20 @@ const stageMeta = computed(() => {
   const s = current.value?.word.stage ?? 1
   return STAGES.find((m) => m.id === s) ?? STAGES[0]!
 })
+const progressBadgeLabel = computed(() => {
+  const cur = current.value
+  if (!cur) return stageMeta.value.shortLabel
+  return cur.kind === 'vowel'
+    ? `热身·补元音 · ${stageMeta.value.shortLabel}`
+    : `进阶·拼全词 · ${stageMeta.value.shortLabel}`
+})
 const practicedWords = computed<WordEntry[]>(() => problems.value.map((p) => p.word))
 const earnedStars = computed(() => (totalMisses.value === 0 ? 3 : totalMisses.value <= 2 ? 2 : 1))
 
 function startNewRound() {
   cancelSeq?.()
   cancelSpeech()
-  problems.value = buildTileBuildRound({
+  problems.value = buildSpellRound({
     activeStages: props.session.state.activeStages,
     masteredIds: props.session.masteredSet.value,
     focusIds: props.session.state.focusIds,
@@ -65,11 +81,13 @@ function startNewRound() {
 function setupCard() {
   cancelSeq?.()
   cancelSpeech()
+  solved.value = false
+  wrongVowel.value = ''
+  wrongVowelCount.value = 0
   placed.value = []
   wrongTileId.value = ''
   missesOnSlot.value = 0
   cardHadMiss.value = false
-  solved.value = false
   const cur = current.value
   if (!cur) return
   window.setTimeout(() => {
@@ -79,6 +97,39 @@ function setupCard() {
   }, 240)
 }
 
+// ==================== Warm-up: Fill Middle Short Vowel ====================
+function pickVowel(v: VowelLetter) {
+  warmSoundEffects()
+  const cur = current.value
+  if (!cur || cur.kind !== 'vowel' || solved.value) return
+  if (v === cur.word.vowel) {
+    solved.value = true
+    playCorrectChime()
+    props.session.recordOutcome(cur.word.id, wrongVowelCount.value === 0, 'spell')
+    window.setTimeout(() => {
+      void playWord(cur.word.id)
+    }, 220)
+  } else {
+    wrongVowel.value = v
+    wrongVowelCount.value += 1
+    totalMisses.value += 1
+    playSoftNudge()
+    props.session.recordOutcome(cur.word.id, false, 'spell')
+    void playPhoneme(SHORT_VOWEL_KEY[v])
+    window.setTimeout(() => {
+      if (wrongVowel.value === v) wrongVowel.value = ''
+    }, 520)
+  }
+}
+
+function playHintVowel() {
+  warmSoundEffects()
+  const cur = current.value
+  if (!cur) return
+  void playPhoneme(SHORT_VOWEL_KEY[cur.word.vowel], { rate: 0.85 })
+}
+
+// ==================== Level-up: Full-word Magnetic Tile Builder ====================
 function playWrongTileSound(tile: BuilderTile) {
   if (tile.isSilentE || tile.phoneme === null) {
     playMagicZap()
@@ -90,7 +141,7 @@ function playWrongTileSound(tile: BuilderTile) {
 function tapTrayTile(tile: BuilderTile) {
   warmSoundEffects()
   const cur = current.value
-  if (!cur || solved.value || placedIds.value.has(tile.id)) return
+  if (!cur || cur.kind !== 'build' || solved.value || placedIds.value.has(tile.id)) return
   const slotIdx = placed.value.length
   const expected = cur.slots[slotIdx]
   if (tile.letter === expected) {
@@ -107,7 +158,7 @@ function tapTrayTile(tile: BuilderTile) {
       solved.value = true
       if (cur.word.kind === 'cvce') playMagicZap()
       else playCorrectChime()
-      props.session.recordOutcome(cur.word.id, !cardHadMiss.value, 'build')
+      props.session.recordOutcome(cur.word.id, !cardHadMiss.value, 'spell')
       window.setTimeout(() => {
         if (current.value?.id === cur.id) void playWord(cur.word.id)
       }, 360)
@@ -118,7 +169,7 @@ function tapTrayTile(tile: BuilderTile) {
     cardHadMiss.value = true
     totalMisses.value += 1
     playSoftNudge()
-    props.session.recordOutcome(cur.word.id, false, 'build')
+    props.session.recordOutcome(cur.word.id, false, 'spell')
     playWrongTileSound(tile)
     window.setTimeout(() => {
       if (wrongTileId.value === tile.id) wrongTileId.value = ''
@@ -134,6 +185,21 @@ function playSoundOutHint() {
   cancelSeq = playBlendSequence(cur.word, { slow: true })
 }
 
+function isHintedTile(tile: BuilderTile): boolean {
+  const cur = current.value
+  if (
+    !cur ||
+    cur.kind !== 'build' ||
+    solved.value ||
+    missesOnSlot.value < 2 ||
+    placedIds.value.has(tile.id)
+  ) {
+    return false
+  }
+  const expected = cur.slots[placed.value.length]
+  return tile.letter === expected
+}
+
 function nextCard() {
   warmSoundEffects()
   if (index.value + 1 >= problems.value.length) {
@@ -143,13 +209,6 @@ function nextCard() {
   }
   index.value += 1
   setupCard()
-}
-
-function isHintedTile(tile: BuilderTile): boolean {
-  const cur = current.value
-  if (!cur || solved.value || missesOnSlot.value < 2 || placedIds.value.has(tile.id)) return false
-  const expected = cur.slots[placed.value.length]
-  return tile.letter === expected
 }
 
 watch(
@@ -172,23 +231,129 @@ onUnmounted(() => {
   <section class="mode-wrap">
     <RoundComplete
       v-if="finished"
-      mode-title="磁贴拼拼乐"
+      mode-title="③ 听音拼词"
       :practiced-words="practicedWords"
       :stars="earnedStars"
+      next-mode="read"
       @again="startNewRound"
       @atlas="emit('openAtlas')"
+      @next-step="emit('goMode', $event)"
     />
 
     <template v-else-if="current">
       <ProgressBeads
         :current="index + (solved ? 1 : 0)"
         :total="problems.length"
-        :stage-label="stageMeta.titleEn"
+        :stage-label="progressBadgeLabel"
         :magic-accent="current.word.kind === 'cvce'"
       />
 
-      <div class="story-card build-card">
-        <div class="build-head">
+      <!-- ==================== PART A: Warm-up Vowel Ears (C _ C) ==================== -->
+      <div v-if="current.kind === 'vowel'" class="story-card spell-card">
+        <div class="spell-head">
+          <WordPicture
+            v-if="session.state.showPictures || solved"
+            :word-id="current.word.id"
+            size="md"
+            clickable
+            @tap="playWord(current.word.id)"
+          />
+          <div class="listen-row">
+            <button
+              type="button"
+              class="pill-btn pill-btn--coral pill-btn--sm"
+              @click="playWord(current.word.id)"
+            >
+              🔊 听单词
+            </button>
+            <button
+              type="button"
+              class="pill-btn pill-btn--cream pill-btn--sm"
+              @click="playHintVowel"
+            >
+              👂 只听中间元音
+            </button>
+          </div>
+          <p v-if="solved" class="solved-gloss anim-confetti">
+            ✅ <strong>{{ current.word.word }}</strong>
+            <span v-if="session.state.showIpa"> {{ current.word.ipa }}</span>
+            <span v-if="session.state.showZh"> · {{ current.word.zh }}</span>
+          </p>
+        </div>
+
+        <div class="tiles-row">
+          <LetterTile
+            :letter="current.word.tiles[0]!.letter"
+            role="c"
+            :ipa="current.word.tiles[0]!.ipa"
+            :color-coded="session.state.showColorCode"
+            :show-ipa="session.state.showIpa"
+            @tap="current.word.tiles[0]!.phoneme && playPhoneme(current.word.tiles[0]!.phoneme)"
+          />
+          <LetterTile
+            :letter="solved ? current.word.tiles[1]!.letter : '?'"
+            :role="solved ? 'v-short' : 'empty'"
+            :ipa="solved ? current.word.tiles[1]!.ipa : '选元音'"
+            :color-coded="session.state.showColorCode"
+            :show-ipa="session.state.showIpa"
+            :active="solved"
+            @tap="playHintVowel"
+          />
+          <LetterTile
+            :letter="current.word.tiles[2]!.letter"
+            role="c"
+            :ipa="current.word.tiles[2]!.ipa"
+            :color-coded="session.state.showColorCode"
+            :show-ipa="session.state.showIpa"
+            @tap="current.word.tiles[2]!.phoneme && playPhoneme(current.word.tiles[2]!.phoneme)"
+          />
+        </div>
+
+        <div v-if="!solved" class="vowel-tray">
+          <button
+            v-for="v in current.choices"
+            :key="v"
+            type="button"
+            class="vowel-choice"
+            :class="{
+              'anim-wobble': wrongVowel === v,
+              'vowel-choice--hint': wrongVowelCount >= 2 && v === current.word.vowel,
+            }"
+            @click="pickVowel(v)"
+          >
+            <span class="vowel-choice__letter">{{ v }}</span>
+            <span v-if="session.state.showIpa" class="vowel-choice__ipa">
+              {{ PHONEMES[SHORT_VOWEL_KEY[v]].ipa }}
+            </span>
+          </button>
+        </div>
+
+        <div v-if="solved && current.neighbors.length > 0" class="minimal-box">
+          <span class="minimal-box__label">✨ 易混兄弟词（点一点听区别）：</span>
+          <div class="minimal-chips">
+            <button
+              type="button"
+              class="minimal-chip minimal-chip--now"
+              @click="playWord(current.word.id)"
+            >
+              🔊 {{ current.word.word }}
+            </button>
+            <button
+              v-for="n in current.neighbors"
+              :key="n.id"
+              type="button"
+              class="minimal-chip"
+              @click="playWord(n.id)"
+            >
+              🔊 {{ n.word }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PART B: Level-up Tile Builder (Full Word) ==================== -->
+      <div v-else class="story-card spell-card">
+        <div class="spell-head">
           <WordPicture
             v-if="session.state.showPictures || solved"
             :word-id="current.word.id"
@@ -219,12 +384,11 @@ onUnmounted(() => {
             <span v-if="session.state.showIpa"> {{ current.word.ipa }}</span>
             <span v-if="session.state.showZh"> · {{ current.word.zh }}</span>
           </p>
-          <p v-else class="build-tip">
-            按顺序点击下面的字母磁贴，拼出听到的单词吧！
+          <p v-else class="spell-tip">
+            按顺序点字母磁贴，拼出听到的单词吧！
           </p>
         </div>
 
-        <!-- Target slots -->
         <div class="slots-row">
           <LetterTile
             v-for="(specTile, sIdx) in current.word.tiles"
@@ -240,7 +404,6 @@ onUnmounted(() => {
           />
         </div>
 
-        <!-- Magnetic letter tray -->
         <div v-if="!solved" class="tray-grid">
           <button
             v-for="tile in current.tray"
@@ -278,7 +441,7 @@ onUnmounted(() => {
   gap: 10px;
 }
 
-.build-card {
+.spell-card {
   padding: 16px 14px 18px;
   display: flex;
   flex-direction: column;
@@ -286,7 +449,7 @@ onUnmounted(() => {
   gap: 12px;
 }
 
-.build-head {
+.spell-head {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -300,40 +463,52 @@ onUnmounted(() => {
   justify-content: center;
 }
 
-.build-tip {
+.spell-tip {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   color: var(--muted);
   font-weight: 600;
   text-align: center;
 }
 
-.solved-pill {
+.solved-gloss {
   margin: 0;
-  padding: 6px 14px;
+  padding: 5px 14px;
   border-radius: 999px;
-  background: var(--gold-light);
-  border: 2px solid var(--gold);
-  font-size: 0.98rem;
+  background: var(--teal-light);
+  color: var(--teal-lip);
+  font-size: 0.94rem;
 }
 
+.solved-pill {
+  margin: 0;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--gold-light);
+  border: 1.5px solid #ffe08a;
+  font-size: 0.96rem;
+}
+
+.tiles-row,
 .slots-row {
   display: flex;
   gap: 6px;
   justify-content: center;
 }
 
-.tray-grid {
+.vowel-tray {
   display: flex;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
   justify-content: center;
-  gap: 10px;
-  max-width: 340px;
-  padding-top: 6px;
+  width: 100%;
+  padding-top: 4px;
 }
 
-.tray-tile {
-  width: 60px;
+.vowel-choice {
+  flex: 1 1 0;
+  max-width: 64px;
+  min-width: 48px;
   height: 64px;
   border-radius: 18px;
   background: linear-gradient(180deg, #ffffff, #f7fbff);
@@ -342,8 +517,100 @@ onUnmounted(() => {
   box-shadow:
     0 4px 0 #d5e4f2,
     0 6px 14px rgba(45, 118, 196, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: transform 0.12s ease;
+}
+
+.vowel-choice:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #d5e4f2;
+}
+
+.vowel-choice--hint {
+  border-color: var(--gold);
+  background: var(--gold-light);
+  box-shadow:
+    0 4px 0 #e5c35a,
+    0 0 0 4px rgba(255, 201, 56, 0.35);
+  transform: scale(1.06);
+}
+
+.vowel-choice__letter {
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.vowel-choice__ipa {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.minimal-box {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: #f2f8ff;
+  border: 1.5px solid #dcebfa;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.minimal-box__label {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.minimal-chips {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.minimal-chip {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.5px solid #d5e5f5;
+  box-shadow: 0 3px 8px rgba(45, 118, 196, 0.08);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.minimal-chip--now {
+  background: var(--gold-light);
+  border-color: var(--gold);
+}
+
+.tray-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px;
+  max-width: 340px;
+  padding-top: 4px;
+}
+
+.tray-tile {
+  width: 58px;
+  height: 62px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff, #f7fbff);
+  color: var(--ink);
+  border: 1.5px solid #d6e5f3;
+  box-shadow:
+    0 4px 0 #d5e4f2,
+    0 6px 14px rgba(45, 118, 196, 0.08);
   font-family: 'Fredoka', sans-serif;
-  font-size: 2rem;
+  font-size: 1.95rem;
   font-weight: 700;
   display: flex;
   align-items: center;

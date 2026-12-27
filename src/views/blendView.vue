@@ -5,7 +5,12 @@ import ProgressBeads from '../components/progressBeads.vue'
 import RoundComplete from '../components/roundComplete.vue'
 import WordPicture from '../components/wordPicture.vue'
 import { STAGES, type WordEntry } from '../data/wordBank'
-import { buildBlendRound, type BlendProblem } from '../logic/problems'
+import type { PlayKind } from '../logic/playKind'
+import {
+  buildBlendRound,
+  getWordFamilySiblings,
+  type BlendProblem,
+} from '../logic/problems'
 import {
   playCorrectChime,
   playMagicZap,
@@ -22,6 +27,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   openAtlas: []
+  goMode: [mode: PlayKind]
 }>()
 
 const problems = ref<BlendProblem[]>([])
@@ -41,6 +47,11 @@ const current = computed(() => problems.value[index.value] ?? null)
 const stageMeta = computed(() => {
   const w = current.value?.word
   return STAGES.find((s) => s.id === w?.stage) ?? STAGES[0]!
+})
+const familySiblings = computed<WordEntry[]>(() => {
+  const w = current.value?.word
+  if (!w) return []
+  return getWordFamilySiblings(w, props.session.state.includeExtraWords, 3)
 })
 const practicedWords = computed<WordEntry[]>(() => problems.value.map((p) => p.word))
 
@@ -223,11 +234,13 @@ onUnmounted(() => {
   <section class="mode-wrap">
     <RoundComplete
       v-if="finished"
-      mode-title="拼读滑轨"
+      mode-title="① 拼读入门"
       :practiced-words="practicedWords"
       :stars="3"
+      next-mode="magic"
       @again="startNewRound"
       @atlas="emit('openAtlas')"
+      @next-step="emit('goMode', $event)"
     />
 
     <template v-else-if="current">
@@ -299,6 +312,20 @@ onUnmounted(() => {
               @tap="onTapTile(tIdx)"
             />
           </div>
+        </div>
+
+        <!-- Inline rhyming word-family strip after blending -->
+        <div v-if="blended && familySiblings.length > 0" class="rhyme-strip anim-confetti">
+          <span class="rhyme-strip__tag">同族 {{ current.word.rime }}</span>
+          <button
+            v-for="sib in familySiblings"
+            :key="sib.id"
+            type="button"
+            class="rhyme-chip"
+            @click="playWord(sib.id)"
+          >
+            🔊 {{ sib.word }}
+          </button>
         </div>
 
         <p v-if="current.word.noteZh" class="phonics-note">💡 {{ current.word.noteZh }}</p>
@@ -461,6 +488,41 @@ onUnmounted(() => {
   align-items: flex-start;
   justify-content: center;
   gap: 8px;
+}
+
+.rhyme-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 16px;
+  background: #f2f8ff;
+  border: 1.5px solid #dcebfa;
+}
+
+.rhyme-strip__tag {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-right: 2px;
+}
+
+.rhyme-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.5px solid #d5e5f5;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgba(45, 118, 196, 0.08);
+  transition: transform 0.12s ease;
+}
+
+.rhyme-chip:active {
+  transform: scale(0.95);
 }
 
 .phonics-note {

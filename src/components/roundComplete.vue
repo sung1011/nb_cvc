@@ -1,20 +1,25 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import type { WordEntry } from '../data/wordBank'
+import { getPlayModeMeta, type PlayKind } from '../logic/playKind'
 import { playRoundFanfare } from '../logic/soundEffects'
 import { playCue, playWord } from '../logic/speechEngine'
 import WordPicture from './wordPicture.vue'
 
-defineProps<{
+const props = defineProps<{
   modeTitle: string
   practicedWords: readonly WordEntry[]
   stars: number
+  nextMode?: PlayKind
 }>()
 
 const emit = defineEmits<{
   again: []
   atlas: []
+  nextStep: [mode: PlayKind]
 }>()
+
+const nextMeta = computed(() => (props.nextMode ? getPlayModeMeta(props.nextMode) : null))
 
 onMounted(() => {
   playRoundFanfare()
@@ -47,6 +52,14 @@ onMounted(() => {
     </div>
 
     <div class="complete-actions">
+      <button
+        v-if="nextMeta"
+        type="button"
+        class="pill-btn pill-btn--coral"
+        @click="emit('nextStep', nextMeta.id)"
+      >
+        {{ nextMeta.icon }} 下一步：{{ nextMeta.titleZh }} →
+      </button>
       <button type="button" class="pill-btn pill-btn--teal" @click="emit('again')">
         🔄 再来一轮
       </button>
@@ -59,18 +72,18 @@ onMounted(() => {
 
 <style scoped>
 .complete-card {
-  padding: 26px 20px;
+  padding: 24px 18px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
 .stars-row {
   display: flex;
   gap: 10px;
-  font-size: 2.5rem;
+  font-size: 2.4rem;
 }
 
 .star {
@@ -84,20 +97,20 @@ onMounted(() => {
 
 .complete-title {
   margin: 0;
-  font-size: 1.45rem;
+  font-size: 1.38rem;
 }
 
 .complete-sub {
   margin: 0;
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
 }
 
 .word-strip {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: 9px;
   margin: 4px 0;
 }
 
@@ -119,18 +132,18 @@ onMounted(() => {
 
 .mini-word__text {
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   color: var(--ink);
 }
 
 .mini-word__zh {
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   color: var(--muted);
 }
 
 .complete-actions {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
   justify-content: center;
   margin-top: 6px;

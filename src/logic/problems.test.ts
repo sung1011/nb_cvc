@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
+import { WORD_BY_ID } from '../data/wordBank'
 import {
   buildBlendRound,
   buildFamilyRound,
   buildMagicRound,
   buildReadRound,
+  buildSpellRound,
   buildTileBuildRound,
   buildVowelRound,
+  getWordFamilySiblings,
 } from './problems'
 
 function makeRng(seed = 42) {
@@ -169,5 +172,38 @@ describe('all 6 phonics play mode generators', () => {
       expect(hugeG?.phoneme).toBe('g_soft')
       expect(hugeU?.phoneme).toBe('u_long_ju')
     }
+  })
+
+  it('buildSpellRound pairs vowel warm-up with full-word tile build and getWordFamilySiblings returns rhyming words', () => {
+    const round = buildSpellRound({
+      activeStages: [1, 2, 3, 4, 5, 6, 7],
+      masteredIds: new Set(),
+      focusIds: [],
+      dueIds: [],
+      count: 5,
+      includeExtra: false,
+      rng: makeRng(21),
+    })
+    expect(round).toHaveLength(5)
+    expect(round.slice(0, 2).every((p) => p.kind === 'vowel')).toBe(true)
+    expect(round.slice(2).every((p) => p.kind === 'build')).toBe(true)
+    expect(new Set(round.map((p) => p.word.id)).size).toBe(5)
+
+    // Magic-E-only stages run 100% tile-build cards
+    const magicSpell = buildSpellRound({
+      activeStages: [6, 7],
+      masteredIds: new Set(),
+      focusIds: [],
+      dueIds: [],
+      count: 5,
+      includeExtra: false,
+      rng: makeRng(22),
+    })
+    expect(magicSpell).toHaveLength(5)
+    expect(magicSpell.every((p) => p.kind === 'build')).toBe(true)
+
+    const catSiblings = getWordFamilySiblings(WORD_BY_ID.cat!, false, 3)
+    expect(catSiblings.length).toBeGreaterThanOrEqual(2)
+    expect(catSiblings.every((w) => w.rime === '-at' && w.id !== 'cat' && w.tier === 'core')).toBe(true)
   })
 })

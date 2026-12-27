@@ -33,7 +33,7 @@ export function createDailyQuest(
           label: `复习到期词`,
           target: Math.min(3, dueCount),
           progress: 0,
-          recommendedMode: 'vowel',
+          recommendedMode: 'spell',
         }
       : {
           id: 'q-correct',
@@ -56,13 +56,13 @@ export function createDailyQuest(
         recommendedMode: 'magic',
       }
     : {
-        id: 'q-build',
+        id: 'q-spell',
         type: 'correct',
         icon: '🧩',
-        label: '磁贴拼新词',
+        label: '听音拼新词',
         target: 3,
         progress: 0,
-        recommendedMode: 'build',
+        recommendedMode: 'spell',
       }
 
   const q3: DailyQuestItem = {
@@ -94,7 +94,7 @@ export function advanceDailyQuest(
     else if (item.type === 'magic' && event.mode === 'magic') hit = true
     else if (item.type === 'read' && event.mode === 'read') hit = true
     else if (item.type === 'correct') {
-      if (item.recommendedMode === 'build') hit = event.mode === 'build'
+      if (item.recommendedMode === 'spell') hit = event.mode === 'spell'
       else hit = true
     }
     if (!hit) return item

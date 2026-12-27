@@ -47,7 +47,7 @@ describe('SRS spaced review, daily quests, rest reminder, backup, and semver', (
     expect(q.items).toHaveLength(3)
 
     // Complete review (1), magic (3), read (2)
-    q = advanceDailyQuest(q, { mode: 'vowel', wasDue: true }).next
+    q = advanceDailyQuest(q, { mode: 'spell', wasDue: true }).next
     for (let i = 0; i < 3; i += 1) q = advanceDailyQuest(q, { mode: 'magic', wasDue: false }).next
     q = advanceDailyQuest(q, { mode: 'read', wasDue: false }).next
     const fin = advanceDailyQuest(q, { mode: 'read', wasDue: false })

@@ -5,6 +5,7 @@ import ProgressBeads from '../components/progressBeads.vue'
 import RoundComplete from '../components/roundComplete.vue'
 import WordPicture from '../components/wordPicture.vue'
 import { STAGES, type WordEntry } from '../data/wordBank'
+import type { PlayKind } from '../logic/playKind'
 import { buildMagicRound, type MagicProblem } from '../logic/problems'
 import {
   playCorrectChime,
@@ -22,6 +23,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   openAtlas: []
+  goMode: [mode: PlayKind]
 }>()
 
 const problems = ref<MagicProblem[]>([])
@@ -312,11 +314,13 @@ onUnmounted(() => {
   <section class="mode-wrap">
     <RoundComplete
       v-if="finished"
-      mode-title="魔法 E 工坊"
+      mode-title="② 魔法 E"
       :practiced-words="practicedWords"
       :stars="earnedStars"
+      next-mode="spell"
       @again="startNewRound"
       @atlas="emit('openAtlas')"
+      @next-step="emit('goMode', $event)"
     />
 
     <template v-else-if="current && displayedWord">

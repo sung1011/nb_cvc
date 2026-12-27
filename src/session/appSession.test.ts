@@ -44,15 +44,23 @@ describe('appSession state management & persistence', () => {
     expect(session.screen.unlockedBadge).toBeNull()
 
     // Record misses on short_e ('pet') so diagnostics flags it as weakest skill
-    session.recordOutcome('pet', false, 'vowel')
-    session.recordOutcome('pet', false, 'vowel')
+    session.recordOutcome('pet', false, 'spell')
+    session.recordOutcome('pet', false, 'spell')
     const weak = session.weakestSkill.value
     expect(weak?.id).toBe('short_e')
     const targetMode = session.focusSkillPractice(weak!)
-    expect(targetMode).toBe('vowel')
+    expect(targetMode).toBe('spell')
     expect(session.state.activeStages).toEqual([5])
 
     expect(session.state.totalSolved).toBe(5)
     expect(STORAGE_KEY).toBe('nbCvc.v1')
+  })
+
+  it('migrates legacy persisted activeMode (vowel/build/family) cleanly to the 4 progressive modes', () => {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ activeMode: 'vowel' }))
+    expect(createAppSession().state.activeMode).toBe('spell')
+
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ activeMode: 'family' }))
+    expect(createAppSession().state.activeMode).toBe('blend')
   })
 })

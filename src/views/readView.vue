@@ -145,7 +145,7 @@ onUnmounted(() => {
   <section class="mode-wrap">
     <RoundComplete
       v-if="finished"
-      mode-title="自己读一读"
+      mode-title="④ 开口自读"
       :practiced-words="practicedWords"
       :stars="earnedStars"
       @again="startNewRound"

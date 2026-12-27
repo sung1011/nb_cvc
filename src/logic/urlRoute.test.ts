@@ -2,18 +2,19 @@ import { describe, expect, it } from 'vitest'
 import { buildTargetUrl, parseUrlTarget, targetToDocumentTitle } from './urlRoute'
 
 describe('urlRoute direct play-mode deep linking', () => {
-  it('parses all 6 play modes and atlas from ?mode= query and aliases', () => {
+  it('parses all 4 progressive play modes, atlas, and legacy aliases cleanly', () => {
     expect(parseUrlTarget('?mode=blend')).toEqual({ screen: 'play', mode: 'blend' })
     expect(parseUrlTarget('?mode=magic')).toEqual({ screen: 'play', mode: 'magic' })
-    expect(parseUrlTarget('?mode=vowel')).toEqual({ screen: 'play', mode: 'vowel' })
-    expect(parseUrlTarget('?mode=build')).toEqual({ screen: 'play', mode: 'build' })
-    expect(parseUrlTarget('?mode=family')).toEqual({ screen: 'play', mode: 'family' })
+    expect(parseUrlTarget('?mode=spell')).toEqual({ screen: 'play', mode: 'spell' })
     expect(parseUrlTarget('?mode=read')).toEqual({ screen: 'play', mode: 'read' })
     expect(parseUrlTarget('?mode=atlas')).toEqual({ screen: 'atlas' })
 
-    // Friendly aliases & hash fallback
+    // Backward-compatible aliases for old 6-mode links & hash fallback
     expect(parseUrlTarget('?mode=silent-e')).toEqual({ screen: 'play', mode: 'magic' })
-    expect(parseUrlTarget('', '#vowel')).toEqual({ screen: 'play', mode: 'vowel' })
+    expect(parseUrlTarget('?mode=vowel')).toEqual({ screen: 'play', mode: 'spell' })
+    expect(parseUrlTarget('?mode=build')).toEqual({ screen: 'play', mode: 'spell' })
+    expect(parseUrlTarget('?mode=family')).toEqual({ screen: 'play', mode: 'blend' })
+    expect(parseUrlTarget('', '#vowel')).toEqual({ screen: 'play', mode: 'spell' })
     expect(parseUrlTarget('?mode=unknown')).toBeNull()
     expect(parseUrlTarget('')).toBeNull()
   })
@@ -34,7 +35,8 @@ describe('urlRoute direct play-mode deep linking', () => {
   })
 
   it('produces readable Chinese document titles per mode', () => {
-    expect(targetToDocumentTitle({ screen: 'play', mode: 'magic' })).toBe('魔法 E 工坊 · 一起拼')
+    expect(targetToDocumentTitle({ screen: 'play', mode: 'magic' })).toBe('② 魔法 E · 一起拼')
+    expect(targetToDocumentTitle({ screen: 'play', mode: 'spell' })).toBe('③ 听音拼词 · 一起拼')
     expect(targetToDocumentTitle({ screen: 'atlas' })).toBe('词墙与勋章 · 一起拼')
   })
 })

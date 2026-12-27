@@ -6,7 +6,11 @@ import {
   createDailyQuest,
   type DailyQuestState,
 } from '../logic/dailyQuest'
-import { DEFAULT_PLAY_KIND, type PlayKind } from '../logic/playKind'
+import {
+  DEFAULT_PLAY_KIND,
+  normalizeLegacyPlayKind,
+  type PlayKind,
+} from '../logic/playKind'
 import {
   computePhonicsDiagnostics,
   findWeakestSkill,
@@ -84,9 +88,7 @@ function defaultState(): PersistedState {
     modeProgress: {
       blend: 0,
       magic: 0,
-      vowel: 0,
-      build: 0,
-      family: 0,
+      spell: 0,
       read: 0,
     },
   }
@@ -118,10 +120,20 @@ function loadPersisted(): PersistedState {
     let dailyQuest = parsed.dailyQuest
     if (!dailyQuest || dailyQuest.date !== today || !Array.isArray(dailyQuest.items)) {
       dailyQuest = createDailyQuest(today, dueCount, magicEnabled)
+    } else {
+      dailyQuest = {
+        ...dailyQuest,
+        items: dailyQuest.items.map((item) => ({
+          ...item,
+          recommendedMode: normalizeLegacyPlayKind(item.recommendedMode),
+        })),
+      }
     }
 
+    const rawProg = (parsed.modeProgress ?? {}) as Partial<Record<string, number>>
+
     return {
-      activeMode: parsed.activeMode ?? base.activeMode,
+      activeMode: normalizeLegacyPlayKind(parsed.activeMode ?? base.activeMode),
       activeStages: stages,
       includeExtraWords: parsed.includeExtraWords === true,
       roundSize: parsed.roundSize === 10 ? 10 : 5,
@@ -148,8 +160,10 @@ function loadPersisted(): PersistedState {
       totalSolved: typeof parsed.totalSolved === 'number' ? Math.max(0, parsed.totalSolved) : 0,
       roundsDone: typeof parsed.roundsDone === 'number' ? Math.max(0, parsed.roundsDone) : 0,
       modeProgress: {
-        ...base.modeProgress,
-        ...(parsed.modeProgress ?? {}),
+        blend: typeof rawProg.blend === 'number' ? rawProg.blend : 0,
+        magic: typeof rawProg.magic === 'number' ? rawProg.magic : 0,
+        spell: typeof rawProg.spell === 'number' ? rawProg.spell : 0,
+        read: typeof rawProg.read === 'number' ? rawProg.read : 0,
       },
     }
   } catch {
